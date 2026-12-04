@@ -1,0 +1,173 @@
+{
+  "synthetic": true,
+  "generatedAtUtc": "2026-12-04T19:36:04.979987Z",
+  "note": "Synthetic-data metrics measure internal consistency under controlled noise, not real-world accuracy. Noisy-OR confidence assumes independent sources (known limitation). Inference recall is computed only over inferable dropped events (travel/routine gaps).",
+  "tuneSeeds": "1-10",
+  "evalSeeds": "11-20",
+  "tune": {
+    "label": "LifeCache (tune seeds 1-10, medium)",
+    "nSeeds": 10,
+    "mean": {
+      "clusteringAri": 0.8956,
+      "clusteringF1": 0.8984,
+      "orderingTau": 0.9999,
+      "inferencePrecision": 0.7917,
+      "inferenceRecall": 0.7517,
+      "contradictionPrecision": 0.925,
+      "contradictionRecall": 1.0,
+      "confidenceEce": 0.1721
+    },
+    "std": {
+      "clusteringAri": 0.0189,
+      "clusteringF1": 0.0182,
+      "orderingTau": 0.0004,
+      "inferencePrecision": 0.2257,
+      "inferenceRecall": 0.2381,
+      "contradictionPrecision": 0.1601,
+      "contradictionRecall": 0.0,
+      "confidenceEce": 0.0169
+    }
+  },
+  "eval": {
+    "label": "LifeCache (eval seeds 11-20, medium)",
+    "nSeeds": 10,
+    "mean": {
+      "clusteringAri": 0.8804,
+      "clusteringF1": 0.8834,
+      "orderingTau": 0.9998,
+      "inferencePrecision": 0.8266,
+      "inferenceRecall": 0.8183,
+      "contradictionPrecision": 0.83,
+      "contradictionRecall": 0.975,
+      "confidenceEce": 0.1841
+    },
+    "std": {
+      "clusteringAri": 0.0304,
+      "clusteringF1": 0.0297,
+      "orderingTau": 0.0005,
+      "inferencePrecision": 0.1897,
+      "inferenceRecall": 0.1446,
+      "contradictionPrecision": 0.1536,
+      "contradictionRecall": 0.075,
+      "confidenceEce": 0.0141
+    }
+  },
+  "baseline": {
+    "label": "Naive baseline (eval seeds 11-20, medium)",
+    "nSeeds": 10,
+    "mean": {
+      "clusteringAri": 0.5622,
+      "clusteringF1": 0.5718,
+      "orderingTau": 0.9941,
+      "inferencePrecision": 0.0,
+      "inferenceRecall": 0.0,
+      "contradictionPrecision": 0.0,
+      "contradictionRecall": 0.0,
+      "confidenceEce": 0.4
+    },
+    "std": {
+      "clusteringAri": 0.033,
+      "clusteringF1": 0.0335,
+      "orderingTau": 0.0057,
+      "inferencePrecision": 0.0,
+      "inferenceRecall": 0.0,
+      "contradictionPrecision": 0.0,
+      "contradictionRecall": 0.0,
+      "confidenceEce": 0.0389
+    }
+  },
+  "noiseSweep": {
+    "low": {
+      "label": "LifeCache (seeds 11-20, low noise)",
+      "nSeeds": 10,
+      "mean": {
+        "clusteringAri": 0.8609,
+        "clusteringF1": 0.8641,
+        "orderingTau": 1.0,
+        "inferencePrecision": 0.8467,
+        "inferenceRecall": 0.875,
+        "contradictionPrecision": 0.865,
+        "contradictionRecall": 0.9083,
+        "confidenceEce": 0.1759
+      },
+      "std": {
+        "clusteringAri": 0.0476,
+        "clusteringF1": 0.0464,
+        "orderingTau": 0.0,
+        "inferencePrecision": 0.2172,
+        "inferenceRecall": 0.1548,
+        "contradictionPrecision": 0.1582,
+        "contradictionRecall": 0.1417,
+        "confidenceEce": 0.0134
+      }
+    },
+    "medium": {
+      "label": "LifeCache (seeds 11-20, medium noise)",
+      "nSeeds": 10,
+      "mean": {
+        "clusteringAri": 0.8804,
+        "clusteringF1": 0.8834,
+        "orderingTau": 0.9998,
+        "inferencePrecision": 0.8266,
+        "inferenceRecall": 0.8183,
+        "contradictionPrecision": 0.83,
+        "contradictionRecall": 0.975,
+        "confidenceEce": 0.1841
+      },
+      "std": {
+        "clusteringAri": 0.0304,
+        "clusteringF1": 0.0297,
+        "orderingTau": 0.0005,
+        "inferencePrecision": 0.1897,
+        "inferenceRecall": 0.1446,
+        "contradictionPrecision": 0.1536,
+        "contradictionRecall": 0.075,
+        "confidenceEce": 0.0141
+      }
+    },
+    "high": {
+      "label": "LifeCache (seeds 11-20, high noise)",
+      "nSeeds": 10,
+      "mean": {
+        "clusteringAri": 0.8542,
+        "clusteringF1": 0.858,
+        "orderingTau": 1.0,
+        "inferencePrecision": 0.7934,
+        "inferenceRecall": 0.707,
+        "contradictionPrecision": 0.855,
+        "contradictionRecall": 0.975,
+        "confidenceEce": 0.1813
+      },
+      "std": {
+        "clusteringAri": 0.047,
+        "clusteringF1": 0.0459,
+        "orderingTau": 0.0,
+        "inferencePrecision": 0.1592,
+        "inferenceRecall": 0.1025,
+        "contradictionPrecision": 0.1588,
+        "contradictionRecall": 0.075,
+        "confidenceEce": 0.0217
+      }
+    }
+  },
+  "scalability": [
+    {
+      "itemCount": 1000,
+      "elapsedMs": 33.077,
+      "eventCount": 304,
+      "inferredCount": 27
+    },
+    {
+      "itemCount": 10000,
+      "elapsedMs": 420.07,
+      "eventCount": 3091,
+      "inferredCount": 332
+    },
+    {
+      "itemCount": 100000,
+      "elapsedMs": 1911.83,
+      "eventCount": 30973,
+      "inferredCount": 3068
+    }
+  ]
+}
