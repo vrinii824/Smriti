@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
@@ -32,7 +33,30 @@ class EventDetailScreen extends StatelessWidget {
     final notesByEv = {for (final n in res.alignmentNotes) n.evidenceId: n.note};
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Event Evidence & Confidence')),
+      appBar: AppBar(
+        title: const Text('Event Evidence & Confidence'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy Evidence Proof Card',
+            icon: const Icon(Icons.copy_all_rounded),
+            onPressed: () async {
+              final buf = StringBuffer()
+                ..writeln('[DIRECT EVIDENCE] ${ev.title}')
+                ..writeln('Time: ${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}')
+                ..writeln('Place: ${ev.placeName ?? 'Unknown'}${ev.place != null ? ' ${ev.place}' : ''}')
+                ..writeln('Confidence: ${(ev.confidence * 100).round()}%')
+                ..writeln('Reasons: ${ev.reasons.map((r) => '${r.effect} ${r.label}').join('; ')}')
+                ..writeln('Sources (${ev.evidence.length}): ${ev.evidence.map((e) => '${e.type.name}@${e.provenance.origin}').join(', ')}');
+              await Clipboard.setData(ClipboardData(text: buf.toString()));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Evidence proof card copied to clipboard.')),
+                );
+              }
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -54,7 +78,7 @@ class EventDetailScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     ev.title,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   const SizedBox(height: 6),
                   Text(

@@ -75,10 +75,10 @@ class _AskScreenState extends State<AskScreen> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Ask Your Timeline',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
               ),
             ),
             TextButton.icon(
@@ -248,7 +248,11 @@ class _AskScreenState extends State<AskScreen> {
                       children: [
                         Text(
                           it.title,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppTheme.primaryDark),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(

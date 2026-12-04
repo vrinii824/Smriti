@@ -9,6 +9,7 @@ import 'ask_screen.dart';
 import 'benchmark_screen.dart';
 import 'conflicts_screen.dart';
 import 'graph_screen.dart';
+import 'insights_screen.dart';
 import 'models_screen.dart';
 import 'settings_screen.dart';
 import 'timeline_screen.dart';
@@ -100,6 +101,13 @@ class _HomeShellState extends State<HomeShell> {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ModelsScreen()),
               ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Life Insights',
+            icon: const Icon(Icons.insights_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InsightsScreen()),
             ),
           ),
           IconButton(

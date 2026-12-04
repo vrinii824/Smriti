@@ -20,7 +20,6 @@ class ConflictsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          color: const Color(0xFFF8FAFC),
           child: const Padding(
             padding: EdgeInsets.all(14),
             child: Column(
@@ -84,7 +83,11 @@ class ConflictsScreen extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Active resolution: ${c.resolution}',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.primaryDark),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Row(

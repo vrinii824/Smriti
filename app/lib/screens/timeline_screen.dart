@@ -398,13 +398,14 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardTheme.color ?? cs.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: cs.outlineVariant),
         ),
         child: Row(
           children: [
@@ -418,8 +419,8 @@ class _StatChip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: cs.onSurface)),
+                  Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -491,7 +492,7 @@ class _EvidenceTimelineCard extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   decoration: event.cancelled ? TextDecoration.lineThrough : null,
-                  color: event.cancelled ? const Color(0xFF94A3B8) : AppTheme.primaryDark,
+                  color: event.cancelled ? const Color(0xFF94A3B8) : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 4),
@@ -523,12 +524,12 @@ class _EvidenceTimelineCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '${event.evidence.where((e) => e.type == t).length} ${t.name}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                        style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                     ),
                 ],

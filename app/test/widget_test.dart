@@ -5,7 +5,7 @@ import 'package:lifecache_app/main.dart';
 import 'package:lifecache_app/state/lifecache_provider.dart';
 
 void main() {
-  testWidgets('First-run one-tap demo persona populates timeline, Ask, Conflicts, and Local AI Models', (tester) async {
+  testWidgets('End-to-end flow: Onboarding, Timeline, Search, Ask, Conflicts, Insights, Local AI (<2GB)', (tester) async {
     final provider = LifeCacheProvider();
     await provider.init(skipPersistence: true);
     final ai = LocalAiProvider();
@@ -13,30 +13,38 @@ void main() {
     await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: ai));
     await tester.pumpAndSettle();
 
-    // First-run screen shows one-tap button
+    // 1. First-run screen -> one-tap demo persona
     final loadBtn = find.text('Load Demo Persona (Instant)');
     expect(loadBtn, findsOneWidget);
     await tester.ensureVisible(loadBtn);
     await tester.tap(loadBtn);
     await tester.pumpAndSettle();
 
-    // Timeline renders with SYNTHETIC badge and DIRECT EVIDENCE cards
+    // 2. Timeline renders SYNTHETIC + DIRECT EVIDENCE
     expect(find.text('SYNTHETIC'), findsOneWidget);
     expect(find.text('DIRECT EVIDENCE'), findsWidgets);
 
-    // Switch to Ask tab and run default query
+    // 3. Switch to Ask tab and run default query
     await tester.tap(find.text('Ask'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Ask'));
     await tester.pumpAndSettle();
     expect(find.textContaining('presentation'), findsWidgets);
 
-    // Switch to Conflicts tab
+    // 4. Switch to Conflicts tab
     await tester.tap(find.text('Conflicts'));
     await tester.pumpAndSettle();
     expect(find.text('Resolution Trust Hierarchy'), findsOneWidget);
 
-    // Open Local AI Models screen and verify both Light and Medium models (<2 GB)
+    // 5. Open Life Insights screen
+    await tester.tap(find.byTooltip('Life Insights'));
+    await tester.pumpAndSettle();
+    expect(find.text('Evidence Health'), findsOneWidget);
+    expect(find.text('Time Spent by Place'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 6. Open Local AI Models screen & verify both Light and Medium models (<2 GB)
     await tester.tap(find.text('Local AI'));
     await tester.pumpAndSettle();
     expect(find.text('Qwen2.5 0.5B Instruct'), findsOneWidget);
