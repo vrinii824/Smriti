@@ -53,7 +53,7 @@ class InsightsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
-            const Text('Life Insights'),
+            const Flexible(child: Text('Life Insights', overflow: TextOverflow.ellipsis)),
             if (state.hasSynthetic) ...[
               const SizedBox(width: 8),
               LayerBadge.synthetic(),
@@ -71,10 +71,12 @@ class InsightsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text('Evidence Health', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      const Spacer(),
                       LayerBadge.evidence(),
                     ],
                   ),
@@ -119,10 +121,12 @@ class InsightsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text('Time Spent by Place', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      const Spacer(),
                       Text(
                         '${(totalStayMins / 60).toStringAsFixed(1)} h tracked',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cs.primary),

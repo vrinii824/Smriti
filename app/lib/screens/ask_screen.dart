@@ -73,13 +73,15 @@ class _AskScreenState extends State<AskScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Text(
-                'Ask Your Timeline',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
-              ),
+            Text(
+              'Ask Your Timeline',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
             ),
             TextButton.icon(
               onPressed: () => Navigator.of(context).push(
@@ -204,7 +206,10 @@ class _AskScreenState extends State<AskScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(
+                      it.title,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Color(0xFF78350F)),
+                    ),
                     const SizedBox(height: 4),
                     Text(it.subtitle, style: const TextStyle(fontSize: 12.5, color: Color(0xFF78350F))),
                   ],
@@ -223,18 +228,18 @@ class _AskScreenState extends State<AskScreen> {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: it.id)),
                   ),
-                  title: Row(
+                  title: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       LayerBadge.evidence(),
-                      if (_answer!.focus?.id == it.id) ...[
-                        const SizedBox(width: 6),
+                      if (_answer!.focus?.id == it.id)
                         const LayerBadge(
                           label: 'BEST MATCH',
                           color: AppTheme.primary,
                           background: Color(0xFFEFF6FF),
                         ),
-                      ],
-                      const Spacer(),
                       Text(
                         '${hhmm(it.start.add(offset))}–${hhmm(it.end.add(offset))}',
                         style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),

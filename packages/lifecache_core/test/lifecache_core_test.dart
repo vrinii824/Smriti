@@ -95,4 +95,85 @@ void main() {
       expect(ours.contradictionRecall, greaterThan(base.contradictionRecall));
     });
   });
+
+  group('Edge cases & robustness', () {
+    test('empty input produces empty result and safe query answer', () {
+      final res = const LifeCacheEngine().run(const []);
+      expect(res.events, isEmpty);
+      expect(res.inferred, isEmpty);
+      expect(res.conflicts, isEmpty);
+      final ans = answerQuery(res, 'anything');
+      expect(ans.focus, isNull);
+      expect(ans.items, isEmpty);
+    });
+
+    test('tEnd before tStart is clamped with an alignment note', () {
+      final t = DateTime.utc(2026, 12, 1, 10, 0);
+      final raw = [
+        Evidence(
+          id: 'bad-dur',
+          type: SourceType.document,
+          tStart: t,
+          tEnd: t.subtract(const Duration(minutes: 10)),
+          source: 'doc',
+          provenance: const Provenance(origin: 'Test', ref: '1'),
+        ),
+      ];
+      final aligned = alignEvidence(raw, const EngineConfig());
+      expect(aligned.items.single.tEnd, equals(t));
+      expect(aligned.notes.single.note, contains('clamped'));
+    });
+
+    test('single GPS outlier inside a stay does not split the stay and triggers impossibleLocation', () {
+      final base = DateTime.utc(2026, 12, 1, 6, 0);
+      const mainLoc = GeoPoint(18.5310, 73.8446);
+      const glitchLoc = GeoPoint(19.0760, 72.8777); // ~120 km away
+      final raw = [
+        Evidence(id: 'l1', type: SourceType.location, tStart: base, tEnd: base, geo: mainLoc, speedMps: 0.1, placeName: 'Main Building', source: 'loc', provenance: const Provenance(origin: 'Test', ref: '1')),
+        Evidence(id: 'p1', type: SourceType.photo, tStart: base.add(const Duration(minutes: 5)), tEnd: base.add(const Duration(minutes: 5)), geo: glitchLoc, text: 'IMG_1.jpg', source: 'photo', provenance: const Provenance(origin: 'Test', ref: '2')),
+        Evidence(id: 'l2', type: SourceType.location, tStart: base.add(const Duration(minutes: 10)), tEnd: base.add(const Duration(minutes: 10)), geo: mainLoc, speedMps: 0.1, placeName: 'Main Building', source: 'loc', provenance: const Provenance(origin: 'Test', ref: '3')),
+      ];
+      final res = const LifeCacheEngine().run(raw);
+      expect(res.events.length, equals(1));
+      expect(res.conflicts.any((c) => c.kind == ConflictKind.impossibleLocation), isTrue);
+    });
+
+    test('routine gap inference triggers on missing recurring lunch day', () {
+      final raw = <Evidence>[];
+      for (final day in [0, 1, 3]) {
+        final t = DateTime.utc(2026, 12, 1 + day, 7, 30); // 13:00 IST
+        raw.add(Evidence(id: 'lunch-$day', type: SourceType.location, tStart: t, tEnd: t.add(const Duration(minutes: 40)), geo: Places.canteen.geo, speedMps: 0.1, placeName: 'Canteen', source: 'loc', provenance: Provenance(origin: 'Test', ref: 'l$day')));
+      }
+      // Day 2 has only a morning event, leaving 13:00 IST empty
+      final d2Morning = DateTime.utc(2026, 12, 3, 3, 30);
+      raw.add(Evidence(id: 'd2-morn', type: SourceType.location, tStart: d2Morning, tEnd: d2Morning.add(const Duration(minutes: 60)), geo: Places.main.geo, speedMps: 0.1, placeName: 'Main Building', source: 'loc', provenance: const Provenance(origin: 'Test', ref: 'm2')));
+
+      final res = const LifeCacheEngine().run(raw);
+      final routine = res.inferred.where((i) => i.kind == InferenceKind.routine).toList();
+      expect(routine, isNotEmpty);
+      expect(routine.first.title, contains('Canteen'));
+      expect(routine.first.confidence, lessThanOrEqualTo(0.6));
+    });
+
+    test('timeShift override splits calendar plan into separate plannedOnly event', () {
+      final ds = generatePersona(42, noise: NoiseLevel.medium);
+      final base = const LifeCacheEngine().run(ds.evidence);
+      final ts = base.conflicts.firstWhere((c) => c.kind == ConflictKind.timeShift);
+      final overridden = const LifeCacheEngine().run(ds.evidence, overrides: {ts.id});
+      expect(overridden.events.length, equals(base.events.length + 1));
+      expect(overridden.conflicts.firstWhere((c) => c.id == ts.id).userOverride, isNotNull);
+    });
+
+    test('Evidence JSON round-trip preserves all fields', () {
+      final ds = generatePersona(7);
+      final orig = ds.evidence.firstWhere((e) => e.geo != null);
+      final decoded = Evidence.fromJson(orig.toJson());
+      expect(decoded.id, equals(orig.id));
+      expect(decoded.type, equals(orig.type));
+      expect(decoded.tStart, equals(orig.tStart));
+      expect(decoded.geo!.lat, closeTo(orig.geo!.lat, 1e-9));
+      expect(decoded.synthetic, equals(orig.synthetic));
+      expect(decoded.provenance.origin, equals(orig.provenance.origin));
+    });
+  });
 }

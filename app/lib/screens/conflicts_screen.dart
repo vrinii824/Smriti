@@ -90,14 +90,16 @@ class ConflictsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         OutlinedButton.icon(
                           onPressed: () => state.toggleConflictOverride(c.id),
                           icon: Icon(c.userOverride == null ? Icons.tune_rounded : Icons.undo_rounded, size: 17),
                           label: Text(c.userOverride == null ? 'Override Policy' : 'Revert to Policy'),
                         ),
-                        const SizedBox(width: 10),
                         Text(
                           'ID: ${c.id}',
                           style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFamily: 'monospace'),

@@ -76,43 +76,48 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 12,
         title: Row(
           children: [
-            const Text('LifeCache'),
+            const Flexible(
+              child: Text('LifeCache', overflow: TextOverflow.ellipsis),
+            ),
             if (state.hasSynthetic) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               LayerBadge.synthetic(),
             ],
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: ActionChip(
-              avatar: Icon(
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Local AI Models',
+            icon: Badge(
+              isLabelVisible: ai.hasActiveModel,
+              backgroundColor: AppTheme.evidenceColor,
+              smallSize: 8,
+              child: Icon(
                 Icons.memory_rounded,
-                size: 16,
+                size: 22,
                 color: ai.hasActiveModel ? AppTheme.evidenceColor : AppTheme.localAiColor,
               ),
-              label: Text(
-                ai.hasActiveModel ? (ai.activeSpec?.tier == ModelTier.light ? 'AI: 0.5B' : 'AI: 1.5B') : 'Local AI',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-              ),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ModelsScreen()),
-              ),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ModelsScreen()),
             ),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: 'Life Insights',
-            icon: const Icon(Icons.insights_rounded),
+            icon: const Icon(Icons.insights_rounded, size: 22),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const InsightsScreen()),
             ),
           ),
           IconButton(
+            visualDensity: VisualDensity.compact,
             tooltip: 'Privacy Shield & Data',
-            icon: const Icon(Icons.shield_outlined),
+            icon: const Icon(Icons.shield_outlined, size: 22),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),

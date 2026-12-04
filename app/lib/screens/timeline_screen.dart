@@ -496,23 +496,40 @@ class _EvidenceTimelineCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Row(
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF64748B)),
-                  const SizedBox(width: 4),
-                  Text(timeRange, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
-                  if (event.placeName != null) ...[
-                    const SizedBox(width: 10),
-                    const Icon(Icons.place_outlined, size: 14, color: Color(0xFF64748B)),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(
-                        event.placeName!,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF64748B)),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          timeRange,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        ),
                       ),
+                    ],
+                  ),
+                  if (event.placeName != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.place_outlined, size: 14, color: Color(0xFF64748B)),
+                        const SizedBox(width: 2),
+                        Flexible(
+                          child: Text(
+                            event.placeName!,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 8),
@@ -555,15 +572,16 @@ class _InferredTimelineCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               LayerBadge.inferred(),
-              const SizedBox(width: 6),
               Text(
                 inferred.kind == InferenceKind.travel ? 'TRAVEL GAP' : 'ROUTINE GAP',
                 style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
               ),
-              const Spacer(),
               Text(
                 '$pct% (cap 60%)',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.inferredColor),

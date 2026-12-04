@@ -136,13 +136,18 @@ class EventDetailScreen extends StatelessWidget {
                             width: 56,
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               r.effect,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, fontFamily: 'monospace'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                fontFamily: 'monospace',
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -167,7 +172,7 @@ class EventDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(c.description, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      Text(c.description, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: AppTheme.primaryDark)),
                       const SizedBox(height: 4),
                       Text('Policy: ${c.policyApplied}', style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D))),
                       Text('Resolution: ${c.resolution}', style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B))),

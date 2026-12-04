@@ -28,10 +28,12 @@ class ModelsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       LayerBadge.localAi('100% OFFLINE INFERENCE'),
-                      const Spacer(),
                       const Text('< 2 GB each', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppTheme.localAiColor)),
                     ],
                   ),
@@ -129,7 +131,7 @@ class _ModelCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   spec.sizeLabel,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppTheme.primaryDark),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
                 ),
               ],
             ),
@@ -138,10 +140,10 @@ class _ModelCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               '${spec.quantization} · ${spec.license} · ${spec.ramHint}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            Text(spec.summary, style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF334155))),
+            Text(spec.summary, style: TextStyle(fontSize: 13, height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: 14),
             if (downloading) ...[
               LinearProgressIndicator(value: progress, minHeight: 7, borderRadius: BorderRadius.circular(4)),

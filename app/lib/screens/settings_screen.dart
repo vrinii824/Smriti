@@ -33,12 +33,12 @@ class SettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('100% On-Device Personal Processing', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text('100% On-Device Personal Processing', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primaryDark)),
                         SizedBox(height: 4),
                         Text(
                           'Your photos, notes, timeline, and conflict overrides stay in local SQLite. '
                           'No personal data is ever uploaded. Network access (if enabled) is used strictly for optional open-source GGUF model downloads.',
-                          style: TextStyle(fontSize: 12.5, height: 1.35),
+                          style: TextStyle(fontSize: 12.5, height: 1.35, color: AppTheme.primaryDark),
                         ),
                       ],
                     ),

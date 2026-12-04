@@ -73,12 +73,13 @@ class WelcomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               LayerBadge.evidence(),
-                              const SizedBox(width: 8),
                               const Text('vs', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                              const SizedBox(width: 8),
                               LayerBadge.inferred(),
                             ],
                           ),
