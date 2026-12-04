@@ -43,6 +43,9 @@ android {
 
     buildTypes {
         release {
+            ndk {
+                debugSymbolLevel = "NONE"
+            }
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
