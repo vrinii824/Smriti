@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../state/lifecache_provider.dart';
+import '../theme/app_theme.dart';
+
+/// Privacy Shield, real photo ingestion with rationale, biometric app lock,
+/// and Markdown/JSON audit export.
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<LifeCacheProvider>();
+    final counts = state.dbCounts;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Shield & Data')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: AppTheme.evidenceTint,
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.verified_user_rounded, color: AppTheme.evidenceColor),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('100% On-Device Personal Processing', style: TextStyle(fontWeight: FontWeight.w800)),
+                        SizedBox(height: 4),
+                        Text(
+                          'Your photos, notes, timeline, and conflict overrides stay in local SQLite. '
+                          'No personal data is ever uploaded. Network access (if enabled) is used strictly for optional open-source GGUF model downloads.',
+                          style: TextStyle(fontSize: 12.5, height: 1.35),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint_rounded, color: AppTheme.primary),
+                  title: const Text('Biometric / Device PIN Lock', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Require device authentication when opening LifeCache'),
+                  value: state.appLockEnabled,
+                  onChanged: (v) async {
+                    final ok = await state.toggleAppLock(v);
+                    if (!ok && context.mounted && state.statusMessage != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.statusMessage!)));
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined, color: AppTheme.primary),
+                  title: const Text('Import Real Device Photos (EXIF)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${state.realCount} real items currently loaded'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _importWithRationale(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.science_outlined, color: AppTheme.syntheticColor),
+                  title: const Text('Reload SYNTHETIC Demo Persona (Seed 42)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${state.syntheticCount} synthetic signals loaded'),
+                  onTap: () async {
+                    await state.loadDemoPersona(seed: 42);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Reloaded SYNTHETIC persona (seed 42).')),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Audit Report Export
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
+                  title: const Text('Export Timeline Audit (Markdown)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Copy full EVIDENCE vs AI-INFERRED report to clipboard'),
+                  onTap: () async {
+                    final md = state.exportAuditMarkdown();
+                    await Clipboard.setData(ClipboardData(text: md));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Markdown audit report copied to clipboard.')),
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.data_object_rounded, color: AppTheme.primary),
+                  title: const Text('Export Graph Snapshot (JSON)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Copy structured JSON with separate evidence & inferred layers'),
+                  onTap: () async {
+                    final js = state.exportAuditJson();
+                    await Clipboard.setData(ClipboardData(text: js));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('JSON snapshot copied to clipboard.')),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // SQLite table audit
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Local SQLite Tables', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  for (final e in counts.entries)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Text(e.key, style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5)),
+                          const Spacer(),
+                          Text('${e.value} rows', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.conflictColor,
+              side: const BorderSide(color: AppTheme.conflictColor),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            onPressed: () async {
+              await state.clearAllData();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.delete_outline_rounded),
+            label: const Text('Wipe All Local Data'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _importWithRationale(BuildContext context) async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Why Photo Access?'),
+        content: const Text(
+          'LifeCache reads photo timestamps and EXIF GPS metadata locally via Android MediaStore to place real photos onto your timeline.\n\n'
+          'No photos ever leave your device. If you deny access, LifeCache continues working normally with the SYNTHETIC demo persona.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Continue')),
+        ],
+      ),
+    );
+    if (proceed != true || !context.mounted) return;
+    final res = await context.read<LifeCacheProvider>().importDevicePhotos();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res.message)));
+    }
+  }
+}

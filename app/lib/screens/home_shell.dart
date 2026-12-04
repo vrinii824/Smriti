@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../state/lifecache_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/layer_badge.dart';
+import 'ask_screen.dart';
+import 'benchmark_screen.dart';
+import 'conflicts_screen.dart';
+import 'graph_screen.dart';
+import 'settings_screen.dart';
+import 'timeline_screen.dart';
+import 'welcome_screen.dart';
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _tab = 0;
+
+  static const _screens = [
+    TimelineScreen(),
+    AskScreen(),
+    ConflictsScreen(),
+    GraphScreen(),
+    BenchmarkScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<LifeCacheProvider>();
+
+    if (!state.initialized) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (state.locked) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 56, color: AppTheme.primary),
+                const SizedBox(height: 14),
+                const Text('LifeCache Locked', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                const Text('Authenticate to view your on-device timeline.', style: TextStyle(color: Color(0xFF64748B))),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: state.unlockApp,
+                  icon: const Icon(Icons.fingerprint_rounded),
+                  label: const Text('Unlock'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (!state.hasData) {
+      return const WelcomeScreen();
+    }
+
+    final conflictCount = state.result?.conflicts.length ?? 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            const Text('LifeCache'),
+            if (state.hasSynthetic) ...[
+              const SizedBox(width: 8),
+              LayerBadge.synthetic(),
+            ],
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Privacy Shield & Data',
+            icon: const Icon(Icons.shield_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
+        ],
+      ),
+      body: _screens[_tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.timeline_outlined),
+            selectedIcon: Icon(Icons.timeline_rounded, color: AppTheme.primary),
+            label: 'Timeline',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.auto_awesome_outlined),
+            selectedIcon: Icon(Icons.auto_awesome_rounded, color: AppTheme.primary),
+            label: 'Ask',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: conflictCount > 0,
+              label: Text('$conflictCount'),
+              child: const Icon(Icons.gavel_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: conflictCount > 0,
+              label: Text('$conflictCount'),
+              child: const Icon(Icons.gavel_rounded, color: AppTheme.primary),
+            ),
+            label: 'Conflicts',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.hub_outlined),
+            selectedIcon: Icon(Icons.hub_rounded, color: AppTheme.primary),
+            label: 'Graph',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.speed_outlined),
+            selectedIcon: Icon(Icons.speed_rounded, color: AppTheme.primary),
+            label: 'Bench',
+          ),
+        ],
+      ),
+    );
+  }
+}
