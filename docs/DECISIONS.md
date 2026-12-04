@@ -23,3 +23,8 @@
 ## D5 — Strict Layer Separation (EVIDENCE vs INFERRED)
 - **Decision:** `Event` (backed solely by `Evidence`) and `InferredEvent` (capped confidence ≤ 0.6, explicit rationale) live in separate lists, separate SQLite tables, and distinct UI card styles (solid vs dashed).
 - **Reason:** Directly satisfies the core constraint of SNH-AD-05.
+
+## D6 — Optional On-Device Local AI Models (< 2 GB) via `llamadart` + `dio`
+- **Decision:** Add an in-app Local AI Model Manager offering two curated Apache-2.0 GGUF models — Light (`Qwen2.5-0.5B-Instruct Q4_K_M`, 469 MB) and Medium (`Qwen2.5-1.5B-Instruct Q4_K_M`, 1.04 GB) — downloaded on-demand from Hugging Face and executed 100% locally via `llama.cpp` (`llamadart`).
+- **Privacy & Permission Tradeoff:** Stage 1 (commit `f3f19f1`) shipped with zero `INTERNET` permission (verified via `aapt`). Stage 2 adds `INTERNET` **exclusively** for optional one-time GGUF weight downloads from `huggingface.co`; zero personal data leaves the device, inference runs in Airplane Mode, and Local AI outputs are strictly badged `LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)`.
+
