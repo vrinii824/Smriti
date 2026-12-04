@@ -270,6 +270,44 @@ Answer:''';
     }
   }
 
+  /// Streams a grounded on-device Daily Brief strictly separating verified
+  /// DIRECT EVIDENCE events from AI-INFERRED gaps and unresolved conflicts.
+  Stream<String> summarizeTimeline({
+    required String scopeLabel,
+    required List<TimelineItem> items,
+    required List<Conflict> conflicts,
+    required EngineConfig cfg,
+  }) async* {
+    final engine = _engine;
+    if (engine == null) return;
+    _generating = true;
+    notifyListeners();
+    try {
+      final buf = StringBuffer();
+      for (final it in items.take(12)) {
+        final tag = it.layer == Layer.evidence ? 'EVIDENCE' : 'INFERRED';
+        buf.writeln('- [$tag] ${hhmm(it.start.add(cfg.utcOffset))} ${it.title} (${(it.confidence * 100).round()}%)');
+      }
+      final prompt = '''Summarize "$scopeLabel" in 3 concise bullet points for the user.
+RULES: Only use facts below. Clearly label inferred gaps as inferred. Mention conflicts if any (${conflicts.length} detected).
+
+Items:
+$buf
+Summary:''';
+
+      final session = ChatSession(engine);
+      await for (final chunk in session.create([LlamaTextContent(prompt)])) {
+        final text = chunk.choices.firstOrNull?.delta.content;
+        if (text != null && text.isNotEmpty) yield text;
+      }
+    } catch (e) {
+      yield '\n[Local AI error: $e]';
+    } finally {
+      _generating = false;
+      notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
     for (final t in _cancelTokens.values) {

@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
+import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashed_card.dart';
 import '../widgets/layer_badge.dart';
 import 'event_detail_screen.dart';
+import 'models_screen.dart';
 
 enum _LayerFilter { all, evidenceOnly, inferredOnly, realOnly }
 
@@ -20,6 +24,35 @@ class TimelineScreen extends StatefulWidget {
 class _TimelineScreenState extends State<TimelineScreen> {
   DateTime? _selectedDay;
   _LayerFilter _filter = _LayerFilter.all;
+  String _search = '';
+  String _dailyBrief = '';
+  StreamSubscription<String>? _briefSub;
+
+  @override
+  void dispose() {
+    _briefSub?.cancel();
+    super.dispose();
+  }
+
+  void _generateBrief(LifeCacheProvider state, LocalAiProvider ai, String scopeLabel, List<TimelineItem> items) {
+    if (!ai.hasActiveModel) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelsScreen()));
+      return;
+    }
+    _briefSub?.cancel();
+    setState(() => _dailyBrief = '');
+    _briefSub = ai
+        .summarizeTimeline(
+          scopeLabel: scopeLabel,
+          items: items,
+          conflicts: state.result?.conflicts ?? const [],
+          cfg: state.config,
+        )
+        .listen((tok) {
+      if (!mounted) return;
+      setState(() => _dailyBrief += tok);
+    });
+  }
 
   DateTime _localDay(DateTime utc, Duration offset) {
     final l = utc.add(offset);
@@ -76,8 +109,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (res.eventContaining(eid) != null) res.eventContaining(eid)!.id,
     };
 
+    final ai = context.watch<LocalAiProvider>();
+    final qLower = _search.trim().toLowerCase();
     final filtered = state.timeline.where((it) {
       if (activeDay != null && _localDay(it.start, offset) != activeDay) return false;
+      if (qLower.isNotEmpty &&
+          !it.title.toLowerCase().contains(qLower) &&
+          !it.subtitle.toLowerCase().contains(qLower)) {
+        return false;
+      }
       switch (_filter) {
         case _LayerFilter.all:
           return true;
@@ -111,6 +151,62 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         _StatChip(label: 'Conflicts', value: '${res.conflicts.length}', color: AppTheme.conflictColor),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    // Instant search + Daily Local AI Brief
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 40,
+                            child: TextField(
+                              onChanged: (v) => setState(() => _search = v),
+                              style: const TextStyle(fontSize: 13),
+                              decoration: const InputDecoration(
+                                hintText: 'Filter events or places...',
+                                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: () => _generateBrief(
+                            state,
+                            ai,
+                            activeDay == null ? 'All days' : _dayLabel(activeDay),
+                            filtered,
+                          ),
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                          label: Text(ai.hasActiveModel ? 'AI Brief' : 'Local AI', style: const TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                    if (_dailyBrief.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      DashedCard(
+                        borderColor: AppTheme.localAiColor,
+                        backgroundColor: AppTheme.localAiTint,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                LayerBadge.localAi('LOCAL AI DAILY BRIEF (NOT DIRECT EVIDENCE)'),
+                                const Spacer(),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.close_rounded, size: 16),
+                                  onPressed: () => setState(() => _dailyBrief = ''),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(_dailyBrief.trim(), style: const TextStyle(fontSize: 12.5, height: 1.4, color: AppTheme.primaryDark)),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     // Day chips
                     SizedBox(

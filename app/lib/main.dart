@@ -35,11 +35,15 @@ class LifeCacheApp extends StatelessWidget {
           },
         ),
       ],
-      child: MaterialApp(
-        title: 'LifeCache',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        home: const HomeShell(),
+      child: Consumer<LifeCacheProvider>(
+        builder: (_, state, _) => MaterialApp(
+          title: 'LifeCache',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
+          home: const HomeShell(),
+        ),
       ),
     );
   }

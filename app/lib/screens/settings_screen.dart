@@ -53,6 +53,14 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 SwitchListTile(
+                  secondary: const Icon(Icons.dark_mode_outlined, color: AppTheme.primary),
+                  title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('High-contrast slate dark theme'),
+                  value: state.darkMode,
+                  onChanged: (v) => state.toggleDarkMode(v),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
                   secondary: const Icon(Icons.fingerprint_rounded, color: AppTheme.primary),
                   title: const Text('Biometric / Device PIN Lock', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('Require device authentication when opening LifeCache'),

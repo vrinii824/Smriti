@@ -43,6 +43,7 @@ class LifeCacheProvider extends ChangeNotifier {
   bool loading = false;
   bool locked = false;
   bool appLockEnabled = false;
+  bool darkMode = false;
   String? statusMessage;
 
   int demoSeed = 42;
@@ -74,6 +75,7 @@ class LifeCacheProvider extends ChangeNotifier {
       final lockFlag = await _db.getMeta('app_lock_enabled');
       appLockEnabled = lockFlag == 'true';
       if (appLockEnabled) locked = true;
+      darkMode = (await _db.getMeta('dark_mode')) == 'true';
 
       final savedEvidence = await _db.loadEvidence();
       final savedOverrides = await _db.loadOverrides();
@@ -269,6 +271,14 @@ class LifeCacheProvider extends ChangeNotifier {
             },
         ],
       });
+
+  Future<void> toggleDarkMode(bool enable) async {
+    darkMode = enable;
+    try {
+      await _db.setMeta('dark_mode', enable ? 'true' : 'false');
+    } catch (_) {}
+    notifyListeners();
+  }
 
   Future<bool> toggleAppLock(bool enable) async {
     try {
