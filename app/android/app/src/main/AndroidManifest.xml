@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- INTENTIONALLY NO android.permission.INTERNET — LifeCache is 100% on-device. -->
+    <!-- INTERNET is used EXCLUSIVELY for optional one-time download of open-source GGUF weights from huggingface.co.
+         All personal data, timeline reconstruction, and local LLM inference run 100% on-device (works in Airplane Mode). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />

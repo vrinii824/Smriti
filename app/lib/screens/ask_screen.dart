@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
+import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashed_card.dart';
 import '../widgets/layer_badge.dart';
 import 'event_detail_screen.dart';
+import 'models_screen.dart';
 
-/// Rule-based offline query screen (TF-IDF + day parser) with optional
-/// on-device Local LLM grounded summary when a local GGUF model is active.
+/// Offline query screen:
+///  * Always produces an instant, deterministic TF-IDF timeline reconstruction
+///    with every item badged DIRECT EVIDENCE or AI-INFERRED.
+///  * When a local GGUF model (Light 0.5B or Medium 1.5B, <2 GB) is active,
+///    streams a grounded on-device synthesis strictly separated from evidence.
 class AskScreen extends StatefulWidget {
   const AskScreen({super.key});
 
@@ -20,6 +27,8 @@ class AskScreen extends StatefulWidget {
 class _AskScreenState extends State<AskScreen> {
   final _ctrl = TextEditingController(text: 'What happened at my college presentation?');
   QueryAnswer? _answer;
+  String _aiSynthesis = '';
+  StreamSubscription<String>? _sub;
 
   static const _suggestions = [
     'What happened at my college presentation?',
@@ -28,31 +37,65 @@ class _AskScreenState extends State<AskScreen> {
     'What happened at Phoenix Mall?',
   ];
 
-  void _runQuery(LifeCacheProvider state, [String? preset]) {
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _runQuery(LifeCacheProvider state, LocalAiProvider ai, [String? preset]) {
     if (preset != null) _ctrl.text = preset;
     final res = state.result;
     if (res == null || _ctrl.text.trim().isEmpty) return;
+    _sub?.cancel();
+    final ans = answerQuery(res, _ctrl.text.trim(), cfg: state.config);
     setState(() {
-      _answer = answerQuery(res, _ctrl.text.trim(), cfg: state.config);
+      _answer = ans;
+      _aiSynthesis = '';
     });
+    if (ai.hasActiveModel && ans.items.isNotEmpty) {
+      _sub = ai
+          .synthesizeAnswer(question: _ctrl.text.trim(), answer: ans, cfg: state.config)
+          .listen((tok) {
+        if (!mounted) return;
+        setState(() => _aiSynthesis += tok);
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<LifeCacheProvider>();
+    final ai = context.watch<LocalAiProvider>();
     final offset = state.config.utcOffset;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Ask Your Timeline',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Ask Your Timeline',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.primaryDark),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ModelsScreen()),
+              ),
+              icon: const Icon(Icons.memory_rounded, size: 16),
+              label: Text(ai.hasActiveModel ? ai.activeSpec!.name : 'Local Models (<2 GB)'),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'Offline rule-based TF-IDF search over your experience graph. Every returned item stays explicitly badged DIRECT EVIDENCE or AI-INFERRED.',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        const SizedBox(height: 2),
+        Text(
+          ai.hasActiveModel
+              ? 'Grounded on-device ${ai.activeSpec!.name} active (100% offline). Citations stay strictly separated into DIRECT EVIDENCE vs AI-INFERRED.'
+              : 'Instant offline TF-IDF search over your experience graph. Download a Light (469 MB) or Medium (1.04 GB) local GGUF model anytime for natural-language synthesis.',
+          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
         ),
         const SizedBox(height: 12),
         Row(
@@ -60,7 +103,7 @@ class _AskScreenState extends State<AskScreen> {
             Expanded(
               child: TextField(
                 controller: _ctrl,
-                onSubmitted: (_) => _runQuery(state),
+                onSubmitted: (_) => _runQuery(state, ai),
                 decoration: const InputDecoration(
                   hintText: 'Ask about an event, place, or day...',
                   prefixIcon: Icon(Icons.search_rounded),
@@ -69,7 +112,7 @@ class _AskScreenState extends State<AskScreen> {
             ),
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: state.result == null ? null : () => _runQuery(state),
+              onPressed: state.result == null ? null : () => _runQuery(state, ai),
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.primary,
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -87,11 +130,41 @@ class _AskScreenState extends State<AskScreen> {
             for (final q in _suggestions)
               ActionChip(
                 label: Text(q, style: const TextStyle(fontSize: 12)),
-                onPressed: state.result == null ? null : () => _runQuery(state, q),
+                onPressed: state.result == null ? null : () => _runQuery(state, ai, q),
               ),
           ],
         ),
         const SizedBox(height: 16),
+
+        if (ai.hasActiveModel && (_aiSynthesis.isNotEmpty || ai.isGenerating)) ...[
+          DashedCard(
+            borderColor: AppTheme.localAiColor,
+            backgroundColor: AppTheme.localAiTint,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    LayerBadge.localAi('LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)'),
+                    const Spacer(),
+                    if (ai.isGenerating)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _aiSynthesis.isEmpty ? 'Synthesizing locally on-device...' : _aiSynthesis.trim(),
+                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: AppTheme.primaryDark),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
 
         if (_answer != null) ...[
           Card(

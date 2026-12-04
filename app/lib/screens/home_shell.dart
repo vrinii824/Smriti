@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/layer_badge.dart';
@@ -8,6 +9,7 @@ import 'ask_screen.dart';
 import 'benchmark_screen.dart';
 import 'conflicts_screen.dart';
 import 'graph_screen.dart';
+import 'models_screen.dart';
 import 'settings_screen.dart';
 import 'timeline_screen.dart';
 import 'welcome_screen.dart';
@@ -69,6 +71,7 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     final conflictCount = state.result?.conflicts.length ?? 0;
+    final ai = context.watch<LocalAiProvider>();
 
     return Scaffold(
       appBar: AppBar(
@@ -82,6 +85,23 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: ActionChip(
+              avatar: Icon(
+                Icons.memory_rounded,
+                size: 16,
+                color: ai.hasActiveModel ? AppTheme.evidenceColor : AppTheme.localAiColor,
+              ),
+              label: Text(
+                ai.hasActiveModel ? (ai.activeSpec?.tier == ModelTier.light ? 'AI: 0.5B' : 'AI: 1.5B') : 'Local AI',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ModelsScreen()),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Privacy Shield & Data',
             icon: const Icon(Icons.shield_outlined),

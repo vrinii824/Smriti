@@ -17,6 +17,9 @@ dependencies:
   fl_chart: ^1.3.2
   photo_manager: ^3.12.0
   local_auth: ^3.0.2
+  llamadart: ^0.25.1
+  dio: ^5.11.1
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
