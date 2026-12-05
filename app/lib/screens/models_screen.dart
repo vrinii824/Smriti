@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/local_ai_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/layer_badge.dart';
+import '../widgets/tilt_3d_card.dart';
 
 /// In-app Local AI Model Manager.
 /// Offers two curated open-source GGUF models — Light (469 MB) and Medium (1.04 GB),
@@ -21,31 +22,36 @@ class ModelsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            color: AppTheme.localAiTint,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      LayerBadge.localAi('100% OFFLINE INFERENCE'),
-                      const Text('< 2 GB each', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppTheme.localAiColor)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Choose a Light or Medium open-source GGUF model to download once from Hugging Face. '
-                    'After download, inference runs completely locally via llama.cpp (works in Airplane Mode). '
-                    'AI summaries are always badged separately from DIRECT EVIDENCE.',
-                    style: TextStyle(fontSize: 12.5, height: 1.4, color: AppTheme.primaryDark),
-                  ),
-                ],
-              ),
+          Tilt3DCard(
+            radius: 22,
+            padding: const EdgeInsets.all(16),
+            glowColor: AppTheme.localAiColor,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF0369A1)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    LayerBadge.localAi('100% OFFLINE INFERENCE'),
+                    const Text('< 2 GB each', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFFBAE6FD))),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Choose a Light or Medium open-source GGUF model to download once from Hugging Face. '
+                  'After download, inference runs completely locally via llama.cpp (works in Airplane Mode). '
+                  'AI summaries are always badged separately from DIRECT EVIDENCE.',
+                  style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFE2E8F0)),
+                ),
+              ],
             ),
           ),
           if (ai.errorMessage != null) ...[
@@ -105,19 +111,14 @@ class _ModelCard extends StatelessWidget {
 
     final isLight = spec.tier == ModelTier.light;
 
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: active ? AppTheme.localAiColor : const Color(0xFFE2E8F0),
-          width: active ? 2 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return Tilt3DCard(
+      radius: 20,
+      padding: const EdgeInsets.all(16),
+      glowColor: active ? AppTheme.localAiColor : (isLight ? AppTheme.evidenceColor : AppTheme.primary),
+      border: active ? Border.all(color: AppTheme.localAiColor, width: 2) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             Row(
               children: [
                 LayerBadge(
@@ -203,8 +204,7 @@ class _ModelCard extends StatelessWidget {
                 ],
               ),
             ],
-          ],
-        ),
+        ],
       ),
     );
   }

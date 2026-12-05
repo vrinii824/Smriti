@@ -141,6 +141,14 @@ class _ExperienceGraphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // 0. Subtle spatial dot-grid backdrop for 3D depth
+    final dotPaint = Paint()..color = const Color(0xFF94A3B8).withValues(alpha: 0.18);
+    for (double x = 16; x < size.width; x += 28) {
+      for (double y = 16; y < size.height; y += 28) {
+        canvas.drawCircle(Offset(x, y), 1.2, dotPaint);
+      }
+    }
+
     final placeX = 64.0;
     final eventX = size.width * 0.48;
     final infX = size.width - 78.0;
@@ -175,13 +183,20 @@ class _ExperienceGraphPainter extends CustomPainter {
       canvas.drawLine(eventPos[events[i].id]!, eventPos[events[i + 1].id]!, beforePaint);
     }
 
-    // 2. Draw edges: atPlace (event -> place)
+    // 2. Draw curved Bezier edges: atPlace (event -> place)
     final placeEdgePaint = Paint()
-      ..color = AppTheme.primary.withValues(alpha: 0.28)
-      ..strokeWidth = 1.4;
+      ..color = AppTheme.primary.withValues(alpha: 0.34)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
     for (final ev in events) {
       if (ev.placeName != null && placePos.containsKey(ev.placeName)) {
-        canvas.drawLine(eventPos[ev.id]!, placePos[ev.placeName!]!, placeEdgePaint);
+        final a = eventPos[ev.id]!;
+        final b = placePos[ev.placeName!]!;
+        final ctrl = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 - 14);
+        final path = Path()
+          ..moveTo(a.dx, a.dy)
+          ..quadraticBezierTo(ctrl.dx, ctrl.dy, b.dx, b.dy);
+        canvas.drawPath(path, placeEdgePaint);
       }
     }
 
@@ -260,7 +275,15 @@ class _ExperienceGraphPainter extends CustomPainter {
     )..layout(maxWidth: maxWidth - 14);
 
     final rect = Rect.fromCenter(center: center, width: tp.width + 18, height: tp.height + 12);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(10));
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(12));
+    // Soft 3D elevation shadow beneath node
+    final shadowRRect = RRect.fromRectAndRadius(rect.shift(const Offset(0, 4)), const Radius.circular(12));
+    canvas.drawRRect(
+      shadowRRect,
+      Paint()
+        ..color = border.withValues(alpha: 0.18)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
     canvas.drawRRect(rrect, Paint()..color = bg);
 
     final stroke = Paint()

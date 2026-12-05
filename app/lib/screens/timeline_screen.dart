@@ -9,6 +9,7 @@ import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashed_card.dart';
 import '../widgets/layer_badge.dart';
+import '../widgets/tilt_3d_card.dart';
 import 'event_detail_screen.dart';
 import 'models_screen.dart';
 
@@ -135,21 +136,55 @@ class _TimelineScreenState extends State<TimelineScreen> {
       children: [
         CustomScrollView(
           slivers: [
-            // Summary strip
+            // 3D Glassmorphic Command Hero + Filters
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        _StatChip(label: 'Evidence', value: '${res.events.length}', color: AppTheme.evidenceColor),
-                        const SizedBox(width: 8),
-                        _StatChip(label: 'Inferred', value: '${res.inferred.length}', color: AppTheme.inferredColor),
-                        const SizedBox(width: 8),
-                        _StatChip(label: 'Conflicts', value: '${res.conflicts.length}', color: AppTheme.conflictColor),
-                      ],
+                    Tilt3DCard(
+                      radius: 22,
+                      padding: const EdgeInsets.all(16),
+                      glowColor: const Color(0xFF2563EB),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF0F172A), Color(0xFF1E3A8A), Color(0xFF0369A1)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.auto_graph_rounded, color: Color(0xFF38BDF8), size: 18),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'Experience Graph Summary',
+                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                '${state.evidence.length} signals',
+                                style: const TextStyle(color: Color(0xFFBAE6FD), fontSize: 11.5, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              _StatChip(label: 'Evidence', value: '${res.events.length}', color: const Color(0xFF34D399)),
+                              const SizedBox(width: 8),
+                              _StatChip(label: 'Inferred', value: '${res.inferred.length}', color: const Color(0xFFFBBF24)),
+                              const SizedBox(width: 8),
+                              _StatChip(label: 'Conflicts', value: '${res.conflicts.length}', color: const Color(0xFFF87171)),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 10),
                     // Instant search + Daily Local AI Brief
@@ -398,29 +433,36 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color ?? cs.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cs.outlineVariant),
+          color: Colors.white.withValues(alpha: 0.11),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         ),
         child: Row(
           children: [
             Container(
-              width: 8,
+              width: 6,
               height: 24,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(4),
+                boxShadow: [BoxShadow(color: color.withValues(alpha: 0.6), blurRadius: 8)],
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: cs.onSurface)),
-                  Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                  Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                  Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5, color: Color(0xFFCBD5E1)),
+                  ),
                 ],
               ),
             ),
@@ -449,111 +491,108 @@ class _EvidenceTimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = (event.confidence * 100).round();
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Tilt3DCard(
+      onTap: onTap,
+      radius: 18,
+      padding: const EdgeInsets.all(14),
+      glowColor: hasConflict ? AppTheme.conflictColor : AppTheme.evidenceColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  LayerBadge.evidence(),
-                  if (hasConflict) ...[
-                    const SizedBox(width: 6),
-                    LayerBadge.conflict(),
-                  ],
-                  if (!isAllSynthetic) ...[
-                    const SizedBox(width: 6),
-                    const LayerBadge(
-                      label: 'REAL DEVICE',
-                      color: AppTheme.primary,
-                      background: Color(0xFFEFF6FF),
-                      icon: Icons.phone_android_rounded,
-                    ),
-                  ],
-                  const Spacer(),
-                  Text(
-                    '$pct%',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      color: event.cancelled ? AppTheme.conflictColor : AppTheme.evidenceColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                event.title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  decoration: event.cancelled ? TextDecoration.lineThrough : null,
-                  color: event.cancelled ? const Color(0xFF94A3B8) : Theme.of(context).colorScheme.onSurface,
+              LayerBadge.evidence(),
+              if (hasConflict) ...[
+                const SizedBox(width: 6),
+                LayerBadge.conflict(),
+              ],
+              if (!isAllSynthetic) ...[
+                const SizedBox(width: 6),
+                const LayerBadge(
+                  label: 'REAL DEVICE',
+                  color: AppTheme.primary,
+                  background: Color(0xFFEFF6FF),
+                  icon: Icons.phone_android_rounded,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 10,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF64748B)),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          timeRange,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (event.placeName != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.place_outlined, size: 14, color: Color(0xFF64748B)),
-                        const SizedBox(width: 2),
-                        Flexible(
-                          child: Text(
-                            event.placeName!,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final t in event.evidence.map((e) => e.type).toSet())
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${event.evidence.where((e) => e.type == t).length} ${t.name}',
-                        style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-                ],
+              ],
+              const Spacer(),
+              Text(
+                '$pct%',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  color: event.cancelled ? AppTheme.conflictColor : AppTheme.evidenceColor,
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            event.title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              decoration: event.cancelled ? TextDecoration.lineThrough : null,
+              color: event.cancelled ? const Color(0xFF94A3B8) : Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF64748B)),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      timeRange,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    ),
+                  ),
+                ],
+              ),
+              if (event.placeName != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.place_outlined, size: 14, color: Color(0xFF64748B)),
+                    const SizedBox(width: 2),
+                    Flexible(
+                      child: Text(
+                        event.placeName!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final t in event.evidence.map((e) => e.type).toSet())
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '${event.evidence.where((e) => e.type == t).length} ${t.name}',
+                    style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -27,6 +27,13 @@ class DashedCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            BoxShadow(
+              color: borderColor.withValues(alpha: 0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         padding: padding,
         child: child,

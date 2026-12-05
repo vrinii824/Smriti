@@ -72,7 +72,10 @@ void main() {
     await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: LocalAiProvider()));
     await tester.pumpAndSettle();
 
-    // Verify Timeline renders cleanly in landscape + Dark Mode
+    // Verify Timeline renders cleanly in landscape + Dark Mode (scroll past hero header)
+    expect(find.text('Experience Graph Summary'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
     expect(find.text('DIRECT EVIDENCE'), findsWidgets);
 
     // Add a real manual memory and verify realCount increments + Markdown export contains it
