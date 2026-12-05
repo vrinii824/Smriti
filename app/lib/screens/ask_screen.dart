@@ -6,8 +6,9 @@ import 'package:provider/provider.dart';
 
 import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
-import '../theme/app_theme.dart';
-import '../widgets/dashed_card.dart';
+import '../ui/theme/tokens.dart';
+import '../ui/widgets/depth_card.dart';
+import '../ui/widgets/ghost_card.dart';
 import '../widgets/layer_badge.dart';
 import 'event_detail_screen.dart';
 import 'models_screen.dart';
@@ -100,29 +101,38 @@ class _AskScreenState extends State<AskScreen> {
           style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _ctrl,
-                onSubmitted: (_) => _runQuery(state, ai),
-                decoration: const InputDecoration(
-                  hintText: 'Ask about an event, place, or day...',
-                  prefixIcon: Icon(Icons.search_rounded),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(HelixTokens.rMd),
+            boxShadow: state.liteVisuals
+                ? null
+                : [
+                    BoxShadow(
+                      color: HelixTokens.accent.withValues(alpha: 0.22),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _ctrl,
+                  onSubmitted: (_) => _runQuery(state, ai),
+                  decoration: const InputDecoration(
+                    hintText: 'Ask about an event, place, or day...',
+                    prefixIcon: Icon(Icons.search_rounded, color: HelixTokens.accent),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: state.result == null ? null : () => _runQuery(state, ai),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: state.result == null ? null : () => _runQuery(state, ai),
+                child: const Text('Ask'),
               ),
-              child: const Text('Ask'),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -139,9 +149,10 @@ class _AskScreenState extends State<AskScreen> {
         const SizedBox(height: 16),
 
         if (ai.hasActiveModel && (_aiSynthesis.isNotEmpty || ai.isGenerating)) ...[
-          DashedCard(
-            borderColor: AppTheme.localAiColor,
-            backgroundColor: AppTheme.localAiTint,
+          GhostCard(
+            color: HelixTokens.accent,
+            liteMode: state.liteVisuals,
+            semanticsLabel: 'Local AI synthesis',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -150,17 +161,13 @@ class _AskScreenState extends State<AskScreen> {
                     LayerBadge.localAi('LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)'),
                     const Spacer(),
                     if (ai.isGenerating)
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                      const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _aiSynthesis.isEmpty ? 'Synthesizing locally on-device...' : _aiSynthesis.trim(),
-                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: AppTheme.primaryDark),
+                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: HelixTokens.textPrimary),
                 ),
               ],
             ),
@@ -170,18 +177,17 @@ class _AskScreenState extends State<AskScreen> {
 
         if (_answer != null) ...[
           Card(
-            color: const Color(0xFFEFF6FF),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 18, color: AppTheme.primary),
+                  const Icon(Icons.info_outline_rounded, size: 18, color: HelixTokens.accent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _answer!.interpretation,
-                      style: const TextStyle(fontSize: 12.5, color: AppTheme.primaryDark, height: 1.35),
+                      style: const TextStyle(fontSize: 12.5, color: HelixTokens.textPrimary, height: 1.35),
                     ),
                   ),
                 ],
@@ -191,82 +197,70 @@ class _AskScreenState extends State<AskScreen> {
           const SizedBox(height: 12),
           for (final it in _answer!.items) ...[
             if (it.layer == Layer.inferred)
-              DashedCard(
+              GhostCard(
+                liteMode: state.liteVisuals,
+                semanticsLabel: 'AI-inferred: ${it.title}',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         LayerBadge.inferred(),
-                        const Spacer(),
                         Text(
                           '${hhmm(it.start.add(offset))}–${hhmm(it.end.add(offset))}',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                          style: const TextStyle(fontSize: 12, color: HelixTokens.inferredGlow),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      it.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Color(0xFF78350F)),
-                    ),
+                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: HelixTokens.textPrimary)),
                     const SizedBox(height: 4),
-                    Text(it.subtitle, style: const TextStyle(fontSize: 12.5, color: Color(0xFF78350F))),
+                    Text(it.subtitle, style: const TextStyle(fontSize: 12.5, color: HelixTokens.textSecondary)),
                   ],
                 ),
               )
             else
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
-                    color: _answer!.focus?.id == it.id ? AppTheme.primary : const Color(0xFFE2E8F0),
-                    width: _answer!.focus?.id == it.id ? 2 : 1,
-                  ),
+              DepthCard(
+                confidence: it.confidence,
+                cancelled: it.cancelled,
+                liteMode: state.liteVisuals,
+                accentColor: _answer!.focus?.id == it.id ? HelixTokens.accent : HelixTokens.evidence,
+                semanticsLabel: 'Direct evidence: ${it.title}',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: it.id)),
                 ),
-                child: ListTile(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: it.id)),
-                  ),
-                  title: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      LayerBadge.evidence(),
-                      if (_answer!.focus?.id == it.id)
-                        const LayerBadge(
-                          label: 'BEST MATCH',
-                          color: AppTheme.primary,
-                          background: Color(0xFFEFF6FF),
-                        ),
-                      Text(
-                        '${hhmm(it.start.add(offset))}–${hhmm(it.end.add(offset))}',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          it.title,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: Theme.of(context).colorScheme.onSurface,
+                        LayerBadge.evidence(),
+                        if (_answer!.focus?.id == it.id)
+                          const LayerBadge(
+                            label: 'BEST MATCH',
+                            color: HelixTokens.accent,
+                            background: Color(0x2638BDF8),
                           ),
-                        ),
-                        const SizedBox(height: 2),
                         Text(
-                          '${it.subtitle} · Confidence ${(it.confidence * 100).round()}%',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          '${hhmm(it.start.add(offset))}–${hhmm(it.end.add(offset))}',
+                          style: const TextStyle(fontSize: 12, color: HelixTokens.textSecondary),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: HelixTokens.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${it.subtitle} · Confidence ${(it.confidence * 100).round()}%',
+                      style: const TextStyle(fontSize: 12, color: HelixTokens.textSecondary),
+                    ),
+                  ],
                 ),
               ),
             const SizedBox(height: 10),

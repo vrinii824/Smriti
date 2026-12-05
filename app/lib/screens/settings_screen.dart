@@ -53,9 +53,17 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 SwitchListTile(
+                  secondary: const Icon(Icons.speed_rounded, color: AppTheme.primary),
+                  title: const Text('Lite Visuals (Battery / Low-End)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Disables glass blur, particles, 3D tilt, and tunnel animations'),
+                  value: state.liteVisuals,
+                  onChanged: (v) => state.toggleLiteVisuals(v),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined, color: AppTheme.primary),
-                  title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text('High-contrast slate dark theme'),
+                  title: const Text('Memory Helix Dark Theme', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Cosmic dark glass theme (default)'),
                   value: state.darkMode,
                   onChanged: (v) => state.toggleDarkMode(v),
                 ),

@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
+import '../ui/theme/tokens.dart';
+import '../ui/widgets/depth_card.dart';
+import '../ui/widgets/fractured_card.dart';
 import '../widgets/layer_badge.dart';
 
 /// Shows full explainability for one DIRECT EVIDENCE event:
@@ -60,46 +63,52 @@ class EventDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      LayerBadge.evidence(),
-                      if (ev.cancelled) ...[
-                        const SizedBox(width: 8),
-                        LayerBadge.conflict(),
+          Hero(
+            tag: 'ev-${ev.id}',
+            child: Material(
+              type: MaterialType.transparency,
+              child: DepthCard(
+                confidence: ev.confidence,
+                cancelled: ev.cancelled,
+                liteMode: state.liteVisuals,
+                semanticsLabel: 'Direct evidence event: ${ev.title}',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        LayerBadge.evidence(),
+                        if (ev.cancelled) LayerBadge.conflict(),
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    ev.title,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
-                    '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
-                    style: const TextStyle(color: Color(0xFF475569), fontSize: 13.5),
-                  ),
-                  if (ev.place != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Centroid GPS: ${ev.place}',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontFamily: 'monospace'),
                     ),
+                    const SizedBox(height: 10),
+                    Text(
+                      ev.title,
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: HelixTokens.textPrimary),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
+                      '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
+                      style: const TextStyle(color: HelixTokens.textSecondary, fontSize: 13.5),
+                    ),
+                    if (ev.place != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Centroid GPS: ${ev.place}',
+                        style: const TextStyle(fontSize: 12, color: HelixTokens.accent, fontFamily: 'monospace'),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 14),
 
-          // Confidence breakdown
+          // Animated Confidence Breakdown
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -108,45 +117,55 @@ class EventDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Text('Why This Confidence?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      const Text('Why This Confidence?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       const Spacer(),
-                      Text(
-                        '${(ev.confidence * 100).round()}%',
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.evidenceColor),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: ev.confidence * 100),
+                        duration: HelixTokens.motionSlow,
+                        curve: HelixTokens.easeOut,
+                        builder: (_, val, _) => Text(
+                          '${val.round()}%',
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: HelixTokens.evidenceGlow),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: ev.confidence,
-                      minHeight: 8,
-                      backgroundColor: const Color(0xFFE2E8F0),
-                      color: ev.cancelled ? AppTheme.conflictColor : AppTheme.evidenceColor,
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: ev.confidence),
+                    duration: HelixTokens.motionSlow,
+                    curve: HelixTokens.easeOut,
+                    builder: (_, val, _) => ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: val,
+                        minHeight: 10,
+                        backgroundColor: HelixTokens.bgVoid,
+                        color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidenceGlow,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   for (final r in ev.reasons)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
                         children: [
                           Container(
-                            width: 56,
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            width: 58,
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              color: HelixTokens.accent.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               r.effect,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
                                 fontSize: 12,
                                 fontFamily: 'monospace',
-                                color: Theme.of(context).colorScheme.onSurface,
+                                color: HelixTokens.accent,
                               ),
                             ),
                           ),
@@ -162,28 +181,27 @@ class EventDetailScreen extends StatelessWidget {
 
           if (relatedConflicts.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('Related Conflicts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const Text('Related Conflicts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             for (final c in relatedConflicts)
-              Card(
-                color: AppTheme.conflictTint,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.description, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: AppTheme.primaryDark)),
-                      const SizedBox(height: 4),
-                      Text('Policy: ${c.policyApplied}', style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D))),
-                      Text('Resolution: ${c.resolution}', style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B))),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => state.toggleConflictOverride(c.id),
-                        icon: Icon(c.userOverride == null ? Icons.edit_rounded : Icons.undo_rounded, size: 16),
-                        label: Text(c.userOverride == null ? 'Override Policy' : 'Revert Override'),
-                      ),
-                    ],
-                  ),
+              FracturedCard(
+                overridden: c.userOverride != null,
+                liteMode: state.liteVisuals,
+                semanticsLabel: 'Conflict: ${c.description}',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.description, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    const SizedBox(height: 4),
+                    Text('Policy: ${c.policyApplied}', style: const TextStyle(fontSize: 12, color: HelixTokens.textSecondary)),
+                    Text('Resolution: ${c.resolution}', style: const TextStyle(fontSize: 12, color: HelixTokens.textPrimary)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => state.toggleConflictOverride(c.id),
+                      icon: Icon(c.userOverride == null ? Icons.edit_rounded : Icons.undo_rounded, size: 16),
+                      label: Text(c.userOverride == null ? 'Override Policy' : 'Revert Override'),
+                    ),
+                  ],
                 ),
               ),
           ],

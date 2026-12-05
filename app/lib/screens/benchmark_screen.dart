@@ -4,7 +4,7 @@ import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
 import '../state/lifecache_provider.dart';
-import '../theme/app_theme.dart';
+import '../ui/theme/tokens.dart';
 import '../widgets/layer_badge.dart';
 
 /// In-app reproducible benchmark running the exact same `lifecache_core` engine
@@ -39,12 +39,18 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Expanded(
-              child: Text('Reproducible Benchmark', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('Reproducible Benchmark', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const LayerBadge(
+              label: 'SYNTHETIC DATA',
+              color: HelixTokens.synthetic,
+              background: Color(0x26A78BFA),
+              icon: Icons.science_rounded,
             ),
-            LayerBadge.synthetic(),
           ],
         ),
         const SizedBox(height: 6),
@@ -88,12 +94,11 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
                     onPressed: state.benchmarkRunning
                         ? null
                         : () => state.runBenchmark(seed: _seed, includeScale: _includeScale),
-                    style: FilledButton.styleFrom(backgroundColor: AppTheme.primary),
                     icon: state.benchmarkRunning
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: HelixTokens.bgVoid),
                           )
                         : const Icon(Icons.play_arrow_rounded),
                     label: Text(state.benchmarkRunning ? 'Running in Isolate...' : 'Run Live Benchmark (Seed $_seed)'),
@@ -138,7 +143,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
                       ),
                       Text(
                         'ECE ${data.ours.confidenceEce.toStringAsFixed(3)}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primary),
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: HelixTokens.accent),
                       ),
                     ],
                   ),
@@ -163,8 +168,8 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
                                   width: 14,
                                   borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                                   color: data.ours.calibrationBins[i].count == 0
-                                      ? const Color(0xFFE2E8F0)
-                                      : AppTheme.primary,
+                                      ? HelixTokens.bgSurface
+                                      : HelixTokens.accent,
                                 ),
                               ],
                             ),
@@ -215,7 +220,7 @@ class _BenchmarkScreenState extends State<BenchmarkScreen> {
                             const Spacer(),
                             Text(
                               '${s.elapsedMs.toStringAsFixed(1)} ms  (${s.eventCount} events)',
-                              style: const TextStyle(fontFamily: 'monospace', color: AppTheme.primary),
+                              style: const TextStyle(fontFamily: 'monospace', color: HelixTokens.accent),
                             ),
                           ],
                         ),
@@ -255,8 +260,8 @@ class _MetricTable extends StatelessWidget {
         const TableRow(
           children: [
             Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Metric', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
-            Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('LifeCache', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.primary))),
-            Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Baseline', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF64748B)))),
+            Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('LifeCache', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: HelixTokens.accent))),
+            Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Baseline', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: HelixTokens.textMuted))),
           ],
         ),
         for (final r in rows)
@@ -265,11 +270,20 @@ class _MetricTable extends StatelessWidget {
               Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(r.$1, style: const TextStyle(fontSize: 12.5))),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(r.$2.toStringAsFixed(3), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'monospace', fontSize: 12.5)),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: r.$2),
+                  duration: HelixTokens.motionSlow,
+                  curve: HelixTokens.easeOut,
+                  builder: (_, val, _) => Text(
+                    val.toStringAsFixed(3),
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'monospace', fontSize: 12.5, color: HelixTokens.evidenceGlow),
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(r.$3.toStringAsFixed(3), textAlign: TextAlign.right, style: const TextStyle(color: Color(0xFF64748B), fontFamily: 'monospace', fontSize: 12.5)),
+                child: Text(r.$3.toStringAsFixed(3), textAlign: TextAlign.right, style: const TextStyle(color: HelixTokens.textMuted, fontFamily: 'monospace', fontSize: 12.5)),
               ),
             ],
           ),

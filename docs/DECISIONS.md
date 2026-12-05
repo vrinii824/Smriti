@@ -28,3 +28,9 @@
 - **Decision:** Add an in-app Local AI Model Manager offering two curated Apache-2.0 GGUF models — Light (`Qwen2.5-0.5B-Instruct Q4_K_M`, 469 MB) and Medium (`Qwen2.5-1.5B-Instruct Q4_K_M`, 1.04 GB) — downloaded on-demand from Hugging Face and executed 100% locally via `llama.cpp` (`llamadart`).
 - **Privacy & Permission Tradeoff:** Stage 1 (commit `f3f19f1`) shipped with zero `INTERNET` permission (verified via `aapt`). Stage 2 adds `INTERNET` **exclusively** for optional one-time GGUF weight downloads from `huggingface.co`; zero personal data leaves the device, inference runs in Airplane Mode, and Local AI outputs are strictly badged `LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)`.
 
+## D7 — Pure-Flutter 3D "Memory Helix" UI (Zero 3D Packages / WebView)
+- **Decision:** Implement the 3D Z-axis Time Tunnel, interactive finger-tilt crystal cards (`DepthCard`), shimmering hollow ghost cards (`GhostCard`), cracked conflict cards (`FracturedCard`), and 3D perspective `OrbitGraph` using pure Flutter (`Matrix4`, `Transform`, `CustomPainter`, `AnimationController`, `BackdropFilter`).
+- **Alternatives:** `model_viewer_plus`, WebView + three.js, or experimental 3D plugins.
+- **Reason:** Zero new dependencies, zero native build risk, smooth 60fps via `RepaintBoundary` + `Lite visuals` auto-degrade, WCAG `>= 4.5:1` contrast, and all 3D math lives in one 75-line file (`lib/ui/depth_math.dart`) that a beginner can explain in a viva.
+
+

@@ -42,3 +42,11 @@ Short 5-line explanations of each module so you can defend every part of the imp
 - Extracts day hints (`today`, `yesterday`, weekday names, `dd/mm`) and removes stop-words from the question.
 - Scores events using TF-IDF over titles, place names, and evidence text, weighted lightly by confidence.
 - Returns the best-matching focus event plus ±90 minutes of surrounding timeline items (both EVIDENCE and INFERRED, clearly badged).
+
+## 7. Pure-Flutter 3D Math (`app/lib/ui/depth_math.dart`)
+- Uses a single pinhole perspective formula `scale = focal / (focal + z)` so distant cards in the Time Tunnel shrink smoothly.
+- Builds a 4×4 `Matrix4` with `setEntry(3, 2, 0.0014)` perspective plus `rotateX` / `rotateY` driven by finger position (gyro-free).
+- Projects 3D helix coordinates `(x, y, z)` in `OrbitGraph` by rotating around Y (`yaw`) and X (`pitch`), then sorts nodes back-to-front (painter's algorithm).
+- Encodes the core honesty rule visually: **Evidence** = solid crystal `DepthCard` (glow & thickness ~ confidence), **Inferred** = hollow dashed `GhostCard`, **Conflict** = cracked `FracturedCard`.
+- Automatically degrades to `Lite visuals` (no blur, no particles, flat list) if frame times exceed 65 ms or if system Reduce Motion is enabled.
+

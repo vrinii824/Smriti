@@ -53,3 +53,18 @@ Likely jury / viva questions with concise, honest answers you can defend directl
 - To avoid overfitting, thresholds were tuned on seeds `1–10` and reported on held-out seeds `11–20`, compared directly against a naive 1-hour-bucket baseline in the same table.
 - Inference recall is evaluated **only over inferable dropped events** (travel/routine gaps), not arbitrary uninferable drops.
 - We also run a scalability benchmark on 1,000 / 10,000 / 100,000 items to prove `O(n log n)` performance.
+
+---
+
+## Memory Helix 3D UI
+**Q10: How did you build the 3D Time Tunnel and 3D Orbit Graph without Three.js or Unity?**
+- Pure Flutter (`Matrix4`, `Transform`, `CustomPainter`, `BackdropFilter`) with all math in one 75-line file (`app/lib/ui/depth_math.dart`).
+- `TimeTunnel` computes each card's distance from the focused page and applies `perspectiveScale(z)` + `rotateX` pitch; `OrbitGraph` rotates 3D helix points by `(yaw, pitch)` and draws them back-to-front.
+
+**Q11: Why does the 3D UI matter beyond looking cool?**
+- It makes the core **Evidence vs Inference vs Conflict** constraint unmistakable in 1 second: **Direct Evidence** is solid frosted crystal whose glow & thickness scale with confidence, **AI-Inferred** is a hollow dashed shimmering ghost card, and **Conflicts** are visibly cracked with a coral fracture seam and pulsing beacon.
+
+**Q12: What about performance on low-end phones and accessibility?**
+- Expensive `BackdropFilter` blur runs **only** on the single focused center card; particles and `OrbitGraph` sit inside `RepaintBoundary`.
+- We also ship a **Lite visuals** switch in Settings (and an automatic frame-time monitor via `addTimingsCallback` that enables it if frame times stay poor), respect `MediaQuery.disableAnimations`, keep contrast `≥ 4.5:1`, and provide explicit `Semantics` labels ("Direct evidence" / "AI-inferred" / "Conflict") so meaning is never color-only.
+

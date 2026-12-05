@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
+import '../ui/theme/tokens.dart';
+import '../ui/widgets/glow_background.dart';
 import '../widgets/layer_badge.dart';
 import 'ask_screen.dart';
 import 'benchmark_screen.dart';
@@ -74,95 +76,99 @@ class _HomeShellState extends State<HomeShell> {
     final conflictCount = state.result?.conflicts.length ?? 0;
     final ai = context.watch<LocalAiProvider>();
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 12,
-        title: Row(
-          children: [
-            const Flexible(
-              child: Text('LifeCache', overflow: TextOverflow.ellipsis),
-            ),
-            if (state.hasSynthetic) ...[
-              const SizedBox(width: 6),
-              LayerBadge.synthetic(),
+    return GlowBackground(
+      liteMode: state.liteVisuals,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          titleSpacing: 12,
+          title: Row(
+            children: [
+              const Flexible(
+                child: Text('LifeCache', overflow: TextOverflow.ellipsis),
+              ),
+              if (state.hasSynthetic) ...[
+                const SizedBox(width: 6),
+                LayerBadge.synthetic(),
+              ],
             ],
-          ],
-        ),
-        actions: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Local AI Models',
-            icon: Badge(
-              isLabelVisible: ai.hasActiveModel,
-              backgroundColor: AppTheme.evidenceColor,
-              smallSize: 8,
-              child: Icon(
-                Icons.memory_rounded,
-                size: 22,
-                color: ai.hasActiveModel ? AppTheme.evidenceColor : AppTheme.localAiColor,
+          ),
+          actions: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Local AI Models',
+              icon: Badge(
+                isLabelVisible: ai.hasActiveModel,
+                backgroundColor: HelixTokens.evidence,
+                smallSize: 8,
+                child: Icon(
+                  Icons.memory_rounded,
+                  size: 22,
+                  color: ai.hasActiveModel ? HelixTokens.evidence : HelixTokens.accent,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ModelsScreen()),
               ),
             ),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ModelsScreen()),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Life Insights',
+              icon: const Icon(Icons.insights_rounded, size: 22),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const InsightsScreen()),
+              ),
             ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Life Insights',
-            icon: const Icon(Icons.insights_rounded, size: 22),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const InsightsScreen()),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Privacy Shield & Data',
+              icon: const Icon(Icons.shield_outlined, size: 22),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ),
             ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Privacy Shield & Data',
-            icon: const Icon(Icons.shield_outlined, size: 22),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          ],
+        ),
+        body: _screens[_tab],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.timeline_outlined),
+              selectedIcon: Icon(Icons.timeline_rounded, color: HelixTokens.accent),
+              label: 'Timeline',
             ),
-          ),
-        ],
-      ),
-      body: _screens[_tab],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.timeline_outlined),
-            selectedIcon: Icon(Icons.timeline_rounded, color: AppTheme.primary),
-            label: 'Timeline',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome_rounded, color: AppTheme.primary),
-            label: 'Ask',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: conflictCount > 0,
-              label: Text('$conflictCount'),
-              child: const Icon(Icons.gavel_outlined),
+            const NavigationDestination(
+              icon: Icon(Icons.auto_awesome_outlined),
+              selectedIcon: Icon(Icons.auto_awesome_rounded, color: HelixTokens.accent),
+              label: 'Ask',
             ),
-            selectedIcon: Badge(
-              isLabelVisible: conflictCount > 0,
-              label: Text('$conflictCount'),
-              child: const Icon(Icons.gavel_rounded, color: AppTheme.primary),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: conflictCount > 0,
+                label: Text('$conflictCount'),
+                child: const Icon(Icons.gavel_outlined),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: conflictCount > 0,
+                label: Text('$conflictCount'),
+                child: const Icon(Icons.gavel_rounded, color: HelixTokens.accent),
+              ),
+              label: 'Conflicts',
             ),
-            label: 'Conflicts',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.hub_outlined),
-            selectedIcon: Icon(Icons.hub_rounded, color: AppTheme.primary),
-            label: 'Graph',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.speed_outlined),
-            selectedIcon: Icon(Icons.speed_rounded, color: AppTheme.primary),
-            label: 'Bench',
-          ),
-        ],
+            const NavigationDestination(
+              icon: Icon(Icons.hub_outlined),
+              selectedIcon: Icon(Icons.hub_rounded, color: HelixTokens.accent),
+              label: 'Graph',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.speed_outlined),
+              selectedIcon: Icon(Icons.speed_rounded, color: HelixTokens.accent),
+              label: 'Bench',
+            ),
+          ],
+        ),
       ),
     );
   }
