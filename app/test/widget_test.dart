@@ -2,10 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifecache_app/data/local_ai_service.dart';
 import 'package:lifecache_app/main.dart';
+import 'package:lifecache_app/screens/cinematic_intro_screen.dart';
 import 'package:lifecache_app/state/lifecache_provider.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 
 void main() {
+  testWidgets('CinematicIntroScreen renders cleanly without layout or paint errors', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    var done = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CinematicIntroScreen(onComplete: () => done = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 2200));
+    expect(find.text('LifeCache'), findsOneWidget);
+    expect(find.text('Start 20-Step Interactive Tour'), findsOneWidget);
+    await tester.tap(find.text('Skip →'));
+    await tester.pump();
+    expect(done, isTrue);
+  });
+
   testWidgets('Narrow phone (360x780): Onboarding, 3D TimeTunnel, Ask, Conflicts, Graph, Insights, Local AI', (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;

@@ -106,13 +106,15 @@ class _CinematicIntroScreenState extends State<CinematicIntroScreen>
                 children: [
                   Row(
                     children: [
-                      const LayerBadge(
-                        label: 'ZERO INTERNET · 100% ON-DEVICE',
-                        color: HelixTokens.evidenceGlow,
-                        background: Color(0x2210B981),
-                        icon: Icons.verified_user_rounded,
+                      const Flexible(
+                        child: LayerBadge(
+                          label: 'ZERO INTERNET · ON-DEVICE',
+                          color: HelixTokens.evidenceGlow,
+                          background: Color(0x2210B981),
+                          icon: Icons.verified_user_rounded,
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       TextButton(
                         style: TextButton.styleFrom(foregroundColor: const Color(0xFF94A3B8)),
                         onPressed: widget.onComplete,
