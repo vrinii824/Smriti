@@ -175,7 +175,17 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  FilledButton.tonalIcon(
+                    onPressed: state.loading ? null : () => state.startSevenDayTrip(day: 1),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    icon: const Icon(Icons.flight_takeoff_rounded),
+                    label: const Text('Start 7-Day Goa & Hampi Trip (Day 1/7)'),
+                  ),
+                  const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: state.loading
                         ? null

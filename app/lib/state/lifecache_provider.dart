@@ -48,6 +48,7 @@ class LifeCacheProvider extends ChangeNotifier {
   String? statusMessage;
 
   int demoSeed = 42;
+  int tripDayLoaded = 0; // 0 = not in 7-day trip mode; 1..7 = current day loaded
   List<Evidence> evidence = const [];
   Set<String> overrides = {};
   EngineResult? result;
@@ -102,6 +103,7 @@ class LifeCacheProvider extends ChangeNotifier {
     notifyListeners();
     try {
       demoSeed = seed;
+      tripDayLoaded = 0;
       final ds = generatePersona(seed, noise: NoiseLevel.medium);
       final preservedReal = keepReal ? evidence.where((e) => !e.synthetic).toList() : <Evidence>[];
       evidence = [...preservedReal, ...ds.evidence];
@@ -112,6 +114,30 @@ class LifeCacheProvider extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+  }
+
+  /// Start the 7-Day Goa & Hampi Trip Case Study at Day 1 (or any day 1..7).
+  Future<void> startSevenDayTrip({int day = 1}) async {
+    loading = true;
+    statusMessage = null;
+    notifyListeners();
+    try {
+      tripDayLoaded = day.clamp(1, 7);
+      final preservedReal = evidence.where((e) => !e.synthetic).toList();
+      evidence = [...preservedReal, ...generateTripUpToDay(tripDayLoaded)];
+      _recomputeInMemory();
+      await _persist();
+      statusMessage = 'Loaded ${kTripDayTitles[tripDayLoaded - 1]} (${evidence.length} signals).';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Incrementally add the next day (Day 2 -> Day 7) of the 7-Day Trip Case Study.
+  Future<void> addNextTripDay() async {
+    if (tripDayLoaded <= 0 || tripDayLoaded >= 7) return;
+    await startSevenDayTrip(day: tripDayLoaded + 1);
   }
 
   /// Import real device photos (e.g. dragged iPhone JPEGs with EXIF).

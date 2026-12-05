@@ -90,6 +90,18 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
+                  leading: const Icon(Icons.flight_takeoff_rounded, color: AppTheme.primary),
+                  title: const Text('Load 7-Day Goa & Hampi Trip (Day 1 → 7)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Step through 7 days 1-by-1 with real travel conflicts & Ask Q&A'),
+                  onTap: () async {
+                    await state.startSevenDayTrip(day: 1);
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
                   leading: const Icon(Icons.science_outlined, color: AppTheme.syntheticColor),
                   title: const Text('Reload SYNTHETIC Demo Persona (Seed 42)', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text('${state.syntheticCount} synthetic signals loaded'),

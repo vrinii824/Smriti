@@ -364,6 +364,41 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       ),
                     ],
                   ),
+                  if (state.tripDayLoaded > 0) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: HelixTokens.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(HelixTokens.rSm),
+                        border: Border.all(color: HelixTokens.accent.withValues(alpha: 0.45)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.flight_takeoff_rounded, size: 17, color: HelixTokens.accent),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              kTripDayTitles[state.tripDayLoaded - 1],
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (state.tripDayLoaded < 7)
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(48, 34),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                              ),
+                              onPressed: state.loading ? null : () => state.addNextTripDay(),
+                              child: Text('+ Add Day ${state.tripDayLoaded + 1}/7', style: const TextStyle(fontSize: 11.5)),
+                            )
+                          else
+                            const Text('7/7 Complete', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: HelixTokens.evidence)),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Row(
                     children: [

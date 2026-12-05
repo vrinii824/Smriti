@@ -125,6 +125,7 @@ QueryAnswer answerQuery(
   List<String> docOf(Event ev) => [
         ...tokenize(ev.title),
         ...tokenize(ev.placeName ?? ''),
+        if (ev.cancelled) 'cancelled',
         for (final e in ev.evidence) ...tokenize('${e.text} ${e.placeName ?? ''}'),
       ];
   final docs = {for (final ev in r.events) ev.id: docOf(ev)};
@@ -146,7 +147,12 @@ QueryAnswer answerQuery(
       if (tf == 0) continue;
       s += (1 + math.log(tf)) * math.log(1 + n / (df[t] ?? 1));
     }
-    s *= 0.5 + 0.5 * ev.confidence; // prefer well-supported events on ties
+    final askingCancel = q.contains('cancel') || q.contains('skip');
+    if (askingCancel && ev.cancelled) {
+      s *= 1.6;
+    } else {
+      s *= 0.5 + 0.5 * ev.confidence; // prefer well-supported events on ties
+    }
     if (s > bestScore) {
       bestScore = s;
       best = ev;

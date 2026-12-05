@@ -12,4 +12,5 @@ export 'src/metrics.dart';
 export 'src/models.dart';
 export 'src/query.dart';
 export 'src/synth.dart';
+export 'src/trip_case.dart';
 export 'src/util.dart';

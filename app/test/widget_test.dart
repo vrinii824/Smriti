@@ -176,4 +176,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('lunch'), findsWidgets);
   });
+
+  testWidgets('7-Day Trip Case Study steps Day 1 -> Day 7 interactively inside Flutter UI', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final provider = LifeCacheProvider();
+    await provider.init(skipPersistence: true);
+    await provider.startSevenDayTrip(day: 1);
+
+    await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: LocalAiProvider()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Day 1'), findsWidgets);
+    for (var next = 2; next <= 7; next++) {
+      await tester.tap(find.text('+ Add Day $next/7'));
+      await tester.pumpAndSettle();
+      expect(provider.tripDayLoaded, equals(next));
+    }
+    expect(find.text('7/7 Complete'), findsOneWidget);
+    expect(provider.result!.conflicts.length, greaterThanOrEqualTo(5));
+    expect(provider.result!.inferred.length, greaterThanOrEqualTo(5));
+  });
 }
