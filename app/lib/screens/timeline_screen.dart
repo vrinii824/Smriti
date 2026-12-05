@@ -313,34 +313,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
           );
 
       if (conflict != null) {
-        return Hero(
-          tag: 'ev-${ev.id}',
-          child: Material(
-            type: MaterialType.transparency,
-            child: FracturedCard(
-              liteMode: state.liteVisuals,
-              semanticsLabel: 'Conflict on direct evidence: ${ev.title}. ${conflict.description}',
-              onTap: openDetail,
-              child: cardBody,
-            ),
-          ),
+        return FracturedCard(
+          liteMode: state.liteVisuals,
+          semanticsLabel: 'Conflict on direct evidence: ${ev.title}. ${conflict.description}',
+          onTap: openDetail,
+          child: cardBody,
         );
       }
 
-      return Hero(
-        tag: 'ev-${ev.id}',
-        child: Material(
-          type: MaterialType.transparency,
-          child: DepthCard(
-            confidence: ev.confidence,
-            cancelled: ev.cancelled,
-            isFocused: isFocused,
-            liteMode: state.liteVisuals,
-            semanticsLabel: 'Direct evidence: ${ev.title}, $pct percent confidence',
-            onTap: openDetail,
-            child: cardBody,
-          ),
-        ),
+      return DepthCard(
+        confidence: ev.confidence,
+        cancelled: ev.cancelled,
+        isFocused: isFocused,
+        liteMode: state.liteVisuals,
+        semanticsLabel: 'Direct evidence: ${ev.title}, $pct percent confidence',
+        onTap: openDetail,
+        child: cardBody,
       );
     }
 

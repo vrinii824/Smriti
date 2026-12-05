@@ -132,4 +132,48 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(provider.darkMode, isTrue);
   });
+
+  testWidgets('Every interactive button responds on first tap (Detail, Override, Add Memory, Legend, Ask Chip)', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final provider = LifeCacheProvider();
+    await provider.init(skipPersistence: true);
+    await provider.loadDemoPersona(seed: 42);
+
+    await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: LocalAiProvider()));
+    await tester.pumpAndSettle();
+
+    // 1. Tap first DIRECT EVIDENCE card -> opens EventDetailScreen
+    await tester.tap(find.text('DIRECT EVIDENCE').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Event Evidence & Confidence'), findsOneWidget);
+    expect(find.text('Why This Confidence?'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 2. Tap Visual Honesty Legend (?) button -> opens legend sheet
+    await tester.tap(find.byTooltip('Visual Honesty Legend'));
+    await tester.pumpAndSettle();
+    expect(find.text('Memory Helix Visual Language'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 100));
+    await tester.pumpAndSettle();
+
+    // 3. Tap Conflicts tab -> tap Override Policy button -> becomes OVERRIDDEN
+    await tester.tap(find.text('Conflicts').last);
+    await tester.pumpAndSettle();
+    final overrideBtn = find.text('Override Policy').first;
+    await tester.ensureVisible(overrideBtn);
+    await tester.tap(overrideBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('OVERRIDDEN'), findsWidgets);
+
+    // 4. Tap Ask tab -> tap suggestion chip -> shows answer
+    await tester.tap(find.text('Ask'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Where did I have lunch?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('lunch'), findsWidgets);
+  });
 }

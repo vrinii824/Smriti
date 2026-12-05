@@ -4,12 +4,9 @@ import '../theme/tokens.dart';
 
 /// AI-INFERRED ghost card.
 ///
-/// Unmistakably different from [DepthCard]:
-///  * Translucent hollow interior (never solid crystal glass).
-///  * Crisp dashed amber wireframe outline.
-///  * Subtle animated diagonal shimmer sweep (disabled in [liteMode] or reduce motion).
-///  * Semantics label explicitly announces "AI-inferred".
-class GhostCard extends StatefulWidget {
+/// Translucent hollow interior + crisp dashed amber wireframe + diagonal light
+/// sheen, zero background CPU burn so scrolling and button taps stay instant.
+class GhostCard extends StatelessWidget {
   final Widget child;
   final String semanticsLabel;
   final bool liteMode;
@@ -24,84 +21,27 @@ class GhostCard extends StatefulWidget {
   });
 
   @override
-  State<GhostCard> createState() => _GhostCardState();
-}
-
-class _GhostCardState extends State<GhostCard> with SingleTickerProviderStateMixin {
-  late final AnimationController _shimmer;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmer = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
-    if (!widget.liteMode) _shimmer.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant GhostCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.liteMode && _shimmer.isAnimating) {
-      _shimmer.stop();
-    } else if (!widget.liteMode && !_shimmer.isAnimating) {
-      _shimmer.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _shimmer.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final lite = widget.liteMode || reduce;
-
     return Semantics(
-      label: widget.semanticsLabel,
+      label: semanticsLabel,
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _WireframeDashPainter(color: widget.color, radius: HelixTokens.rLg),
+          painter: _WireframeDashPainter(color: color, radius: HelixTokens.rLg),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(HelixTokens.rLg),
-            child: Stack(
-              children: [
-                // Hollow translucent interior
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: 0.08),
-                    ),
-                  ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    color.withValues(alpha: 0.11),
+                    color.withValues(alpha: 0.04),
+                    color.withValues(alpha: 0.10),
+                  ],
                 ),
-                // Subtle diagonal ghost shimmer sweep
-                if (!lite)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _shimmer,
-                        builder: (_, _) {
-                          final x = -1.4 + _shimmer.value * 2.8;
-                          return DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment(x - 0.35, -1),
-                                end: Alignment(x + 0.35, 1),
-                                colors: [
-                                  Colors.transparent,
-                                  widget.color.withValues(alpha: 0.12),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                Padding(padding: const EdgeInsets.all(15), child: widget.child),
-              ],
+              ),
+              child: Padding(padding: const EdgeInsets.all(15), child: child),
             ),
           ),
         ),
@@ -118,7 +58,7 @@ class _WireframeDashPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withValues(alpha: 0.85)
+      ..color = color.withValues(alpha: 0.88)
       ..strokeWidth = 1.6
       ..style = PaintingStyle.stroke;
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));

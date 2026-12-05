@@ -1,15 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
 /// CONFLICT fractured card.
 ///
-/// Visibly "cracked" with a jagged red/amber fracture seam painted across the
-/// top glass edge + subtle pulsing conflict beacon, while keeping text cleanly
-/// readable (`>= 4.5:1` contrast) and safe on narrow 360dp screens.
-class FracturedCard extends StatefulWidget {
+/// Visibly cracked coral-red/amber fracture seam + glowing beacon, using
+/// [InkWell] only when [onTap] is provided so child buttons (like Override
+/// Policy) ALWAYS receive taps on the first press with zero interference.
+class FracturedCard extends StatelessWidget {
   final Widget child;
   final String semanticsLabel;
   final bool overridden;
@@ -26,125 +24,70 @@ class FracturedCard extends StatefulWidget {
   });
 
   @override
-  State<FracturedCard> createState() => _FracturedCardState();
-}
-
-class _FracturedCardState extends State<FracturedCard> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-    if (!widget.liteMode && !widget.overridden) _pulse.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(covariant FracturedCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final shouldRun = !widget.liteMode && !widget.overridden;
-    if (shouldRun && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (!shouldRun && _pulse.isAnimating) {
-      _pulse.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final lite = widget.liteMode || reduce;
-    final accent = widget.overridden ? HelixTokens.accent : HelixTokens.conflict;
+    final accent = overridden ? HelixTokens.accent : HelixTokens.conflict;
+
+    final content = Stack(
+      children: [
+        if (!overridden)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _FractureSeamPainter(color: accent)),
+            ),
+          ),
+        if (!overridden)
+          Positioned(
+            top: 12,
+            right: 12,
+            child: IgnorePointer(
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent,
+                  boxShadow: [
+                    BoxShadow(color: accent.withValues(alpha: 0.75), blurRadius: 10, spreadRadius: 2),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Padding(padding: const EdgeInsets.all(15), child: child),
+      ],
+    );
 
     return Semantics(
-      label: widget.semanticsLabel,
-      button: widget.onTap != null,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(HelixTokens.rLg),
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [HelixTokens.bgGlass, accent.withValues(alpha: 0.14)]
-                  : [Colors.white.withValues(alpha: 0.96), accent.withValues(alpha: 0.09)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(color: accent.withValues(alpha: 0.65), width: 1.4),
-            boxShadow: lite
-                ? null
-                : [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+      label: semanticsLabel,
+      button: onTap != null,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(HelixTokens.rLg),
+          gradient: LinearGradient(
+            colors: isDark
+                ? [HelixTokens.bgGlass, accent.withValues(alpha: 0.14)]
+                : [Colors.white.withValues(alpha: 0.96), accent.withValues(alpha: 0.09)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(HelixTokens.rLg),
-            child: Stack(
-              children: [
-                // Jagged fracture crack seam across the glass
-                if (!widget.overridden)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _FractureSeamPainter(color: accent),
-                      ),
-                    ),
+          border: Border.all(color: accent.withValues(alpha: 0.65), width: 1.4),
+          boxShadow: liteMode
+              ? null
+              : [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.20),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
-                // Pulsing conflict beacon in top-right corner
-                if (!widget.overridden)
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: IgnorePointer(
-                      child: lite
-                          ? _BeaconDot(color: accent, scale: 1.0)
-                          : AnimatedBuilder(
-                              animation: _pulse,
-                              builder: (_, _) => _BeaconDot(
-                                color: accent,
-                                scale: 0.85 + 0.35 * math.sin(_pulse.value * math.pi),
-                              ),
-                            ),
-                    ),
-                  ),
-                Padding(padding: const EdgeInsets.all(15), child: widget.child),
-              ],
-            ),
-          ),
+                ],
         ),
-      ),
-    );
-  }
-}
-
-class _BeaconDot extends StatelessWidget {
-  final Color color;
-  final double scale;
-  const _BeaconDot({required this.color, required this.scale});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 12 * scale,
-      height: 12 * scale,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.8), blurRadius: 10, spreadRadius: 2),
-        ],
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(HelixTokens.rLg),
+          clipBehavior: Clip.antiAlias,
+          child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+        ),
       ),
     );
   }
@@ -156,7 +99,6 @@ class _FractureSeamPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Paint a diagonal jagged fracture line across the upper-right glass seam
     final glow = Paint()
       ..color = HelixTokens.inferred.withValues(alpha: 0.35)
       ..strokeWidth = 4.0

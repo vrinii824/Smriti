@@ -63,47 +63,41 @@ class EventDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Hero(
-            tag: 'ev-${ev.id}',
-            child: Material(
-              type: MaterialType.transparency,
-              child: DepthCard(
-                confidence: ev.confidence,
-                cancelled: ev.cancelled,
-                liteMode: state.liteVisuals,
-                semanticsLabel: 'Direct evidence event: ${ev.title}',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          DepthCard(
+            confidence: ev.confidence,
+            cancelled: ev.cancelled,
+            liteMode: state.liteVisuals,
+            semanticsLabel: 'Direct evidence event: ${ev.title}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        LayerBadge.evidence(),
-                        if (ev.cancelled) LayerBadge.conflict(),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      ev.title,
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
-                      '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13.5),
-                    ),
-                    if (ev.place != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Centroid GPS: ${ev.place}',
-                        style: const TextStyle(fontSize: 12, color: HelixTokens.accent, fontFamily: 'monospace'),
-                      ),
-                    ],
+                    LayerBadge.evidence(),
+                    if (ev.cancelled) LayerBadge.conflict(),
                   ],
                 ),
-              ),
+                const SizedBox(height: 10),
+                Text(
+                  ev.title,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
+                  '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13.5),
+                ),
+                if (ev.place != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Centroid GPS: ${ev.place}',
+                    style: const TextStyle(fontSize: 12, color: HelixTokens.accent, fontFamily: 'monospace'),
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(height: 14),
@@ -117,8 +111,9 @@ class EventDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Text('Why This Confidence?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                      const Spacer(),
+                      const Expanded(
+                        child: Text('Why This Confidence?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      ),
                       TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: ev.confidence * 100),
                         duration: HelixTokens.motionSlow,

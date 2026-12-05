@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Interactive 3D perspective-tilt card with multi-layered ambient shadows and
-/// a subtle glassmorphic top-edge specular highlight.
-///
-/// Tilts smoothly on touch/drag (`Matrix4` perspective transform) and springs
-/// back cleanly on release — zero performance overhead and safe on all viewports.
+/// Interactive 3D perspective-tilt card using [Listener] (never steals taps or
+/// scroll drags from child buttons like Download / Override / ListView).
 class Tilt3DCard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -38,11 +35,11 @@ class _Tilt3DCardState extends State<Tilt3DCard> {
 
   void _updateTilt(Offset local, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
-    final dx = ((local.dx / size.width) - 0.5) * 2; // -1..1
+    final dx = ((local.dx / size.width) - 0.5) * 2;
     final dy = ((local.dy / size.height) - 0.5) * 2;
     setState(() {
-      _ry = dx * 0.08;
-      _rx = -dy * 0.08;
+      _ry = dx * 0.06;
+      _rx = -dy * 0.06;
       _pressed = true;
     });
   }
@@ -64,85 +61,78 @@ class _Tilt3DCardState extends State<Tilt3DCard> {
     final bg = widget.backgroundColor ?? (isDark ? const Color(0xFF162033) : Colors.white);
 
     final matrix = Matrix4.identity()
-      ..setEntry(3, 2, 0.0014)
+      ..setEntry(3, 2, 0.0012)
       ..rotateX(_rx)
       ..rotateY(_ry)
-      ..scaleByDouble(_pressed ? 0.985 : 1.0, _pressed ? 0.985 : 1.0, 1.0, 1.0);
+      ..scaleByDouble(_pressed ? 0.99 : 1.0, _pressed ? 0.99 : 1.0, 1.0, 1.0);
 
-    return LayoutBuilder(
-      builder: (context, constraints) => GestureDetector(
-        onTap: widget.onTap,
-        onTapDown: (d) {
-          final box = context.findRenderObject() as RenderBox?;
-          if (box != null) _updateTilt(d.localPosition, box.size);
-        },
-        onTapUp: (_) => _reset(),
-        onTapCancel: _reset,
-        onPanUpdate: (d) {
-          final box = context.findRenderObject() as RenderBox?;
-          if (box != null) _updateTilt(d.localPosition, box.size);
-        },
-        onPanEnd: (_) => _reset(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
-          transform: matrix,
-          transformAlignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: widget.gradient == null ? bg : null,
-            gradient: widget.gradient,
-            borderRadius: BorderRadius.circular(widget.radius),
-            border: widget.border ??
-                Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : glow.withValues(alpha: 0.16),
-                  width: 1.2,
+    final content = Stack(
+      children: [
+        Positioned(
+          top: -36,
+          left: -24,
+          child: IgnorePointer(
+            child: Container(
+              width: 140,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: isDark ? 0.08 : 0.45),
+                    Colors.white.withValues(alpha: 0.0),
+                  ],
                 ),
-            boxShadow: [
-              // Soft 3D ambient shadow
-              BoxShadow(
-                color: glow.withValues(alpha: isDark ? 0.24 : 0.14),
-                blurRadius: _pressed ? 10 : 22,
-                spreadRadius: _pressed ? -2 : 0,
-                offset: Offset(_ry * 36, _pressed ? 4 : 10),
               ),
-              // Grounded contact shadow
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(widget.radius),
-            child: Stack(
-              children: [
-                // Subtle top-left glass specular sheen
-                Positioned(
-                  top: -36,
-                  left: -24,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 140,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            Colors.white.withValues(alpha: isDark ? 0.08 : 0.45),
-                            Colors.white.withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(padding: widget.padding, child: widget.child),
-              ],
             ),
           ),
+        ),
+        Padding(padding: widget.padding, child: widget.child),
+      ],
+    );
+
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) {
+        final box = context.findRenderObject() as RenderBox?;
+        if (box != null) _updateTilt(box.globalToLocal(e.position), box.size);
+      },
+      onPointerUp: (_) => _reset(),
+      onPointerCancel: (_) => _reset(),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        transform: matrix,
+        transformAlignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: widget.gradient == null ? bg : null,
+          gradient: widget.gradient,
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: widget.border ??
+              Border.all(
+                color: isDark ? Colors.white.withValues(alpha: 0.12) : glow.withValues(alpha: 0.18),
+                width: 1.2,
+              ),
+          boxShadow: [
+            BoxShadow(
+              color: glow.withValues(alpha: isDark ? 0.22 : 0.12),
+              blurRadius: 18,
+              offset: Offset(_ry * 28, _pressed ? 4 : 8),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(widget.radius),
+          clipBehavior: Clip.antiAlias,
+          child: widget.onTap != null
+              ? InkWell(onTap: widget.onTap, child: content)
+              : content,
         ),
       ),
     );

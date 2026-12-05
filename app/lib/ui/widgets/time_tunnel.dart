@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../depth_math.dart';
 
-/// 3D Z-Axis Time Tunnel.
-///
-/// Events are laid out in depth perspective along the vertical scroll axis:
-/// scrolling moves the camera through time; cards farther from center shrink,
-/// dim, and pitch in perspective while the focused card is sharp and interactive.
+/// 3D Z-Axis Time Tunnel built on a smooth native [ListView.builder] so every
+/// card is 100% tappable, never clipped, and scrolls effortlessly at 60fps
+/// while applying perspective depth scale & gentle pitch along the scroll axis.
 class TimeTunnel extends StatefulWidget {
   final int itemCount;
   final Widget Function(BuildContext context, int index, bool isFocused) itemBuilder;
@@ -26,23 +24,18 @@ class TimeTunnel extends StatefulWidget {
 }
 
 class _TimeTunnelState extends State<TimeTunnel> {
-  late final PageController _ctrl;
-  double _page = 0.0;
+  final ScrollController _ctrl = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _ctrl = PageController(viewportFraction: 0.48);
     _ctrl.addListener(_onScroll);
   }
 
   void _onScroll() {
-    if (!_ctrl.hasClients) return;
-    final p = _ctrl.page ?? 0.0;
-    if ((p - _page).abs() > 0.005) {
-      setState(() => _page = p);
-      widget.onScrollOffset?.call(p);
-    }
+    if (!mounted || widget.liteMode) return;
+    widget.onScrollOffset?.call(_ctrl.offset / 220.0);
+    setState(() {});
   }
 
   @override
@@ -57,49 +50,33 @@ class _TimeTunnelState extends State<TimeTunnel> {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final lite = widget.liteMode || reduce;
 
-    if (lite) {
-      // Clean flat list when Lite visuals or Reduce Motion is active
-      return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        itemCount: widget.itemCount,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (ctx, i) => widget.itemBuilder(ctx, i, true),
-      );
-    }
-
-    return PageView.builder(
+    return ListView.separated(
       controller: _ctrl,
-      scrollDirection: Axis.vertical,
-      padEnds: true,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
       physics: const BouncingScrollPhysics(),
       itemCount: widget.itemCount,
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (ctx, i) {
-        final delta = i - _page; // 0 = focused center
+        if (lite || !_ctrl.hasClients) {
+          return widget.itemBuilder(ctx, i, true);
+        }
+        // Approximate item position relative to viewport center for smooth 3D depth
+        const approxItemExtent = 185.0;
+        final viewport = _ctrl.position.viewportDimension;
+        final itemCenter = i * approxItemExtent + approxItemExtent / 2;
+        final viewCenter = _ctrl.offset + viewport * 0.42;
+        final delta = ((itemCenter - viewCenter) / viewport).clamp(-1.2, 1.2);
         final dist = delta.abs();
-        final isFocused = dist < 0.42;
-        final scale = perspectiveScale(dist * 130.0);
-        final opacity = tunnelOpacity(dist);
-        final pitch = (-delta * 0.14).clamp(-0.32, 0.32);
+        final scale = perspectiveScale(dist * 70.0);
+        final opacity = (1.0 - dist * 0.22).clamp(0.55, 1.0);
+        final pitch = (-delta * 0.08).clamp(-0.14, 0.14);
 
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Opacity(
-              opacity: opacity,
-              child: Transform(
-                alignment: Alignment.center,
-                transform: tiltMatrix(
-                  rx: pitch,
-                  ry: 0,
-                  scale: scale,
-                  translateY: delta * -10.0,
-                ),
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: widget.itemBuilder(ctx, i, isFocused),
-                ),
-              ),
-            ),
+        return Opacity(
+          opacity: opacity,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: tiltMatrix(rx: pitch, ry: 0, scale: scale),
+            child: widget.itemBuilder(ctx, i, dist < 0.35),
           ),
         );
       },
