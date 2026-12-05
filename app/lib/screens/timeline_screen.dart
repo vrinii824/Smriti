@@ -13,7 +13,6 @@ import '../ui/widgets/ghost_card.dart';
 import '../ui/widgets/time_tunnel.dart';
 import '../widgets/layer_badge.dart';
 import 'event_detail_screen.dart';
-import 'models_screen.dart';
 
 enum _LayerFilter { all, evidenceOnly, inferredOnly, realOnly }
 
@@ -35,6 +34,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   _LayerFilter _filter = _LayerFilter.all;
   String _search = '';
   bool _tunnelMode = true;
+  bool _headerCollapsed = false;
   String _dailyBrief = '';
   StreamSubscription<String>? _briefSub;
 
@@ -154,6 +154,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         return GhostCard(
           liteMode: state.liteVisuals,
           semanticsLabel: 'AI-inferred ${inf.kind.name}: ${inf.title}, $pct percent confidence. ${inf.rationale}',
+          onTap: () => _showInferredRationale(ctx, inf, range),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -332,178 +333,192 @@ class _TimelineScreenState extends State<TimelineScreen> {
       children: [
         Column(
           children: [
-            // Compact Memory Helix Command Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _MetricPill(label: 'Evidence', value: '${res.events.length}', color: HelixTokens.evidenceGlow),
-                      const SizedBox(width: 6),
-                      _MetricPill(label: 'Inferred', value: '${res.inferred.length}', color: HelixTokens.inferredGlow),
-                      const SizedBox(width: 6),
-                      _MetricPill(label: 'Conflicts', value: '${res.conflicts.length}', color: HelixTokens.conflict),
-                      const SizedBox(width: 6),
-                      IconButton.outlined(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: _tunnelMode ? 'Switch to Flat List' : 'Switch to 3D Time Tunnel',
-                        onPressed: () => setState(() => _tunnelMode = !_tunnelMode),
-                        icon: Icon(_tunnelMode ? Icons.view_in_ar_rounded : Icons.view_agenda_outlined, size: 18),
-                      ),
-                      IconButton.outlined(
-                        visualDensity: VisualDensity.compact,
-                        tooltip: 'Visual Honesty Legend',
-                        onPressed: () => _showLegend(context),
-                        icon: const Icon(Icons.help_outline_rounded, size: 18),
-                      ),
-                    ],
-                  ),
-                  if (state.tripDayLoaded > 0) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: HelixTokens.accent.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(HelixTokens.rSm),
-                        border: Border.all(color: HelixTokens.accent.withValues(alpha: 0.45)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.flight_takeoff_rounded, size: 17, color: HelixTokens.accent),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              kTripDayTitles[state.tripDayLoaded - 1],
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (state.tripDayLoaded < 7)
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(48, 34),
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                              ),
-                              onPressed: state.loading ? null : () => state.addNextTripDay(),
-                              child: Text('+ Add Day ${state.tripDayLoaded + 1}/7', style: const TextStyle(fontSize: 11.5)),
-                            )
-                          else
-                            const Text('7/7 Complete', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: HelixTokens.evidence)),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 40,
-                          child: TextField(
-                            onChanged: (v) => setState(() => _search = v),
-                            style: const TextStyle(fontSize: 13),
-                            decoration: const InputDecoration(
-                              hintText: 'Filter timeline...',
-                              prefixIcon: Icon(Icons.search_rounded, size: 18),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.tonalIcon(
-                        style: FilledButton.styleFrom(minimumSize: const Size(48, 40)),
-                        onPressed: () => _generateBrief(
-                          state,
-                          ai,
-                          activeDay == null ? 'All days' : _dayLabel(activeDay),
-                          filtered,
-                        ),
-                        icon: const Icon(Icons.auto_awesome_rounded, size: 15),
-                        label: const Text('AI Brief', style: TextStyle(fontSize: 12)),
-                      ),
-                    ],
-                  ),
-                  if (_dailyBrief.isNotEmpty || ai.isGenerating) ...[
-                    const SizedBox(height: 8),
-                    GhostCard(
-                      color: HelixTokens.accent,
-                      liteMode: state.liteVisuals,
-                      semanticsLabel: 'Local AI Daily Brief',
+            // Collapsible Memory Helix Command Header (hides on scroll down, returns on scroll up)
+            AnimatedSize(
+              duration: HelixTokens.motionFast,
+              curve: HelixTokens.easeOut,
+              alignment: Alignment.topCenter,
+              child: _headerCollapsed
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Expanded(
-                                child: LayerBadge.localAi(
-                                  ai.hasActiveModel ? 'QWEN2.5 LOCAL AI BRIEF' : 'ON-DEVICE AI BRIEF (OFFLINE)',
-                                ),
-                              ),
-                              if (!ai.hasActiveModel)
-                                TextButton(
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  ),
-                                  onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => const ModelsScreen()),
-                                  ),
-                                  child: const Text('GGUF', style: TextStyle(fontSize: 11)),
-                                ),
-                              IconButton(
+                              _MetricPill(label: 'Evidence', value: '${res.events.length}', color: HelixTokens.evidenceGlow),
+                              const SizedBox(width: 6),
+                              _MetricPill(label: 'Inferred', value: '${res.inferred.length}', color: HelixTokens.inferredGlow),
+                              const SizedBox(width: 6),
+                              _MetricPill(label: 'Conflicts', value: '${res.conflicts.length}', color: HelixTokens.conflict),
+                              const SizedBox(width: 6),
+                              IconButton.outlined(
                                 visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.close_rounded, size: 16),
-                                onPressed: () => setState(() => _dailyBrief = ''),
+                                tooltip: _tunnelMode ? 'Switch to Flat List' : 'Switch to 3D Time Tunnel',
+                                onPressed: () => setState(() => _tunnelMode = !_tunnelMode),
+                                icon: Icon(_tunnelMode ? Icons.view_in_ar_rounded : Icons.view_agenda_outlined, size: 18),
+                              ),
+                              IconButton.outlined(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'Visual Honesty Legend',
+                                onPressed: () => _showLegend(context),
+                                icon: const Icon(Icons.help_outline_rounded, size: 18),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _dailyBrief.isEmpty ? 'Generating grounded on-device brief...' : _dailyBrief.trim(),
-                            style: TextStyle(
-                              fontSize: 12.2,
-                              height: 1.4,
-                              color: Theme.of(context).colorScheme.onSurface,
+                          if (state.tripDayLoaded > 0) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: HelixTokens.accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(HelixTokens.rSm),
+                                border: Border.all(color: HelixTokens.accent.withValues(alpha: 0.45)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.flight_takeoff_rounded, size: 17, color: HelixTokens.accent),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      kTripDayTitles[state.tripDayLoaded - 1],
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (state.tripDayLoaded < 7)
+                                    FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(48, 34),
+                                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      ),
+                                      onPressed: state.loading ? null : () => state.addNextTripDay(),
+                                      child: Text('+ Add Day ${state.tripDayLoaded + 1}/7', style: const TextStyle(fontSize: 12)),
+                                    )
+                                  else
+                                    const Text('7/7 Complete', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: HelixTokens.evidence)),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 40,
+                                  child: TextField(
+                                    onChanged: (v) => setState(() => _search = v),
+                                    style: const TextStyle(fontSize: 13),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Filter timeline...',
+                                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(minimumSize: const Size(48, 40)),
+                                onPressed: () => _generateBrief(
+                                  state,
+                                  ai,
+                                  activeDay == null ? 'All days' : _dayLabel(activeDay),
+                                  filtered,
+                                ),
+                                icon: const Icon(Icons.memory_rounded, size: 16),
+                                label: const Text('Local engine', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                          if (_dailyBrief.isNotEmpty || ai.isGenerating) ...[
+                            const SizedBox(height: 8),
+                            GhostCard(
+                              color: HelixTokens.accent,
+                              liteMode: state.liteVisuals,
+                              semanticsLabel: 'Local engine Daily Brief',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: LayerBadge.localAi(
+                                          ai.hasActiveModel ? 'LOCAL ENGINE BRIEF' : 'LOCAL ENGINE BRIEF (OFFLINE)',
+                                        ),
+                                      ),
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(Icons.close_rounded, size: 16),
+                                        onPressed: () => setState(() => _dailyBrief = ''),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _dailyBrief.isEmpty ? 'Generating grounded local engine brief...' : _dailyBrief.trim(),
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      height: 1.4,
+                                      color: Theme.of(context).colorScheme.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 38,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                ChoiceChip(
+                                  label: const Text('All days', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                  selected: activeDay == null,
+                                  onSelected: (_) => setState(() => _selectedDay = null),
+                                ),
+                                for (final d in days) ...[
+                                  const SizedBox(width: 6),
+                                  ChoiceChip(
+                                    label: Text(_dayLabel(d), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                    selected: activeDay == d,
+                                    onSelected: (_) => setState(() => _selectedDay = d),
+                                  ),
+                                ],
+                                const SizedBox(width: 10),
+                                _filterChip('Evidence', _LayerFilter.evidenceOnly),
+                                const SizedBox(width: 6),
+                                _filterChip('Inferred', _LayerFilter.inferredOnly),
+                                if (state.hasReal) ...[
+                                  const SizedBox(width: 6),
+                                  _filterChip('Real (${state.realCount})', _LayerFilter.realOnly),
+                                ],
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
+            ),
+
+            // Always-reachable compact Visual Honesty Legend strip
+            InkWell(
+              onTap: () => _showLegend(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.center,
+                  children: const [
+                    _LegendDot(color: HelixTokens.evidenceGlow, label: 'Solid = Evidence'),
+                    _LegendDot(color: HelixTokens.inferredGlow, label: 'Ghost = Inferred', dashed: true),
+                    _LegendDot(color: HelixTokens.conflict, label: 'Cracked = Conflict'),
                   ],
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 34,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All days'),
-                          selected: activeDay == null,
-                          onSelected: (_) => setState(() => _selectedDay = null),
-                        ),
-                        for (final d in days) ...[
-                          const SizedBox(width: 6),
-                          ChoiceChip(
-                            label: Text(_dayLabel(d)),
-                            selected: activeDay == d,
-                            onSelected: (_) => setState(() => _selectedDay = d),
-                          ),
-                        ],
-                        const SizedBox(width: 10),
-                        _filterChip('Evidence', _LayerFilter.evidenceOnly),
-                        const SizedBox(width: 6),
-                        _filterChip('Inferred', _LayerFilter.inferredOnly),
-                        if (state.hasReal) ...[
-                          const SizedBox(width: 6),
-                          _filterChip('Real (${state.realCount})', _LayerFilter.realOnly),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -514,6 +529,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   : TimeTunnel(
                       itemCount: filtered.length,
                       liteMode: useLiteTunnel,
+                      onScrollDirectionChanged: (down) {
+                        if (mounted && _headerCollapsed != down) {
+                          setState(() => _headerCollapsed = down);
+                        }
+                      },
                       itemBuilder: buildTimelineCard,
                     ),
             ),
@@ -523,6 +543,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           right: 16,
           bottom: 14,
           child: FloatingActionButton.extended(
+            isExtended: !_headerCollapsed,
             onPressed: () => _showQuickCapture(context),
             backgroundColor: HelixTokens.accent,
             foregroundColor: HelixTokens.bgVoid,
@@ -535,11 +556,55 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Widget _filterChip(String label, _LayerFilter f) => FilterChip(
-        label: Text(label, style: const TextStyle(fontSize: 12)),
+        label: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         selected: _filter == f,
         showCheckmark: false,
         onSelected: (sel) => setState(() => _filter = sel ? f : _LayerFilter.all),
       );
+
+  Future<void> _showInferredRationale(BuildContext context, InferredEvent inf, String range) async {
+    final cs = Theme.of(context).colorScheme;
+    final pct = (inf.confidence * 100).round();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                LayerBadge.inferred(),
+                Text(
+                  '${inf.kind == InferenceKind.travel ? 'TRAVEL GAP' : 'ROUTINE GAP'} · $pct% (cap 60%)',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: HelixTokens.inferred),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(inf.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: cs.onSurface)),
+            const SizedBox(height: 4),
+            Text(range, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            Text('Algorithmic Rationale', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface)),
+            const SizedBox(height: 4),
+            Text(inf.rationale, style: TextStyle(fontSize: 13.5, height: 1.45, color: cs.onSurface)),
+            const SizedBox(height: 12),
+            Text(
+              'Honesty Guardrail: Inferred gaps are generated deterministically from surrounding evidence and capped at 60% confidence. They are never merged into DIRECT EVIDENCE.',
+              style: TextStyle(fontSize: 12, height: 1.4, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _showLegend(BuildContext context) async {
     await showModalBottomSheet<void>(
@@ -642,10 +707,41 @@ class _MetricPill extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: color)),
-            Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+  final bool dashed;
+  const _LegendDot({required this.color, required this.label, this.dashed = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: dashed ? Colors.transparent : color,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: color, width: 1.6),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

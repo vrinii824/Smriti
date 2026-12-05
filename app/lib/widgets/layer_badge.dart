@@ -46,7 +46,7 @@ class LayerBadge extends StatelessWidget {
         icon: Icons.warning_amber_rounded,
       );
 
-  factory LayerBadge.localAi([String label = 'LOCAL AI']) => LayerBadge(
+  factory LayerBadge.localAi([String label = 'LOCAL ENGINE']) => LayerBadge(
         label: label,
         color: AppTheme.localAiColor,
         background: AppTheme.localAiTint,
@@ -56,17 +56,17 @@ class LayerBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 13, color: color),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -75,9 +75,9 @@ class LayerBadge extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
                 color: color,
               ),
             ),

@@ -113,7 +113,7 @@ class _AskScreenState extends State<AskScreen> {
                 MaterialPageRoute(builder: (_) => const ModelsScreen()),
               ),
               icon: const Icon(Icons.memory_rounded, size: 16),
-              label: Text(ai.hasActiveModel ? ai.activeSpec!.name : 'Local Models (<2 GB)'),
+              label: Text(ai.hasActiveModel ? ai.activeSpec!.name : 'Local engine'),
             ),
           ],
         ),
@@ -121,7 +121,7 @@ class _AskScreenState extends State<AskScreen> {
         Text(
           ai.hasActiveModel
               ? 'Grounded on-device ${ai.activeSpec!.name} active (100% offline). Citations stay strictly separated into DIRECT EVIDENCE vs AI-INFERRED.'
-              : 'Instant offline TF-IDF search over your experience graph. Download a Light (469 MB) or Medium (1.04 GB) local GGUF model anytime for natural-language synthesis.',
+              : '100% offline algorithmic local engine (TF-IDF retrieval + deterministic extractive synthesis). Zero cloud calls, zero INTERNET permission.',
           style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
         ),
         const SizedBox(height: 12),
@@ -165,7 +165,7 @@ class _AskScreenState extends State<AskScreen> {
           children: [
             for (final q in suggestions)
               ActionChip(
-                label: Text(q, style: const TextStyle(fontSize: 12)),
+                label: Text(q, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 onPressed: state.result == null ? null : () => _runQuery(state, ai, q),
               ),
           ],
@@ -187,8 +187,8 @@ class _AskScreenState extends State<AskScreen> {
                   children: [
                     LayerBadge.localAi(
                       ai.hasActiveModel
-                          ? '${ai.activeSpec!.name.toUpperCase()} · LLM'
-                          : 'ON-DEVICE AI (OFFLINE)',
+                          ? '${ai.activeSpec!.name.toUpperCase()} · LOCAL'
+                          : 'LOCAL ENGINE (OFFLINE)',
                     ),
                     if (ai.isGenerating)
                       const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),

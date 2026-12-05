@@ -56,8 +56,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
-    // 7. Open Local AI Models screen & verify both Light and Medium models (<2 GB)
-    await tester.tap(find.byTooltip('Local AI Models'));
+    // 7. Open Local engine screen & verify both Light and Medium specs (<2 GB)
+    await tester.tap(find.byTooltip('Local engine'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('Qwen2.5 0.5B Instruct'), findsOneWidget);

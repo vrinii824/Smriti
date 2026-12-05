@@ -64,10 +64,10 @@ class HelixTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: HelixTokens.bgSurface,
-        selectedColor: HelixTokens.accent.withValues(alpha: 0.22),
-        side: const BorderSide(color: HelixTokens.borderGlass),
+        selectedColor: HelixTokens.accent.withValues(alpha: 0.28),
+        side: BorderSide(color: HelixTokens.textSecondary.withValues(alpha: 0.45)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(HelixTokens.rSm)),
-        labelStyle: const TextStyle(color: HelixTokens.textPrimary, fontSize: 12.5),
+        labelStyle: const TextStyle(color: HelixTokens.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

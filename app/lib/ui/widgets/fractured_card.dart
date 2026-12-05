@@ -12,6 +12,7 @@ class FracturedCard extends StatelessWidget {
   final String semanticsLabel;
   final bool overridden;
   final bool liteMode;
+  final Color? accentColor;
   final VoidCallback? onTap;
 
   const FracturedCard({
@@ -20,13 +21,14 @@ class FracturedCard extends StatelessWidget {
     required this.semanticsLabel,
     this.overridden = false,
     this.liteMode = false,
+    this.accentColor,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = overridden ? HelixTokens.accent : HelixTokens.conflict;
+    final accent = overridden ? HelixTokens.accent : (accentColor ?? HelixTokens.conflict);
 
     final content = Stack(
       children: [

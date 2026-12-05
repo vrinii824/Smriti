@@ -65,9 +65,12 @@ class _DepthCardState extends State<DepthCard> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final lite = widget.liteMode || reduceMotion;
     final conf = widget.confidence.clamp(0.1, 1.0);
-    final cardAlpha = widget.cancelled ? 0.55 : (0.68 + 0.32 * conf);
-    final thickness = 2.0 + conf * 4.5;
-    final glowAlpha = widget.cancelled ? 0.08 : (0.12 + conf * 0.24);
+    // Visually encode confidence: high conf = strong glow, thick border, full opacity;
+    // low/cancelled = thin border, dimmed opacity.
+    final cardAlpha = widget.cancelled ? 0.54 : (0.58 + 0.42 * conf);
+    final thickness = widget.cancelled ? 1.5 : (1.5 + conf * 6.0);
+    final borderWidth = widget.cancelled ? 0.9 : (0.9 + conf * 1.5);
+    final glowAlpha = widget.cancelled ? 0.06 : (0.08 + conf * 0.34);
 
     final body = Stack(
       children: [
@@ -130,8 +133,8 @@ class _DepthCardState extends State<DepthCard> {
                 end: Alignment.bottomRight,
               ),
               border: Border.all(
-                color: widget.accentColor.withValues(alpha: widget.cancelled ? 0.22 : (0.30 + conf * 0.45)),
-                width: 1.1 + conf * 0.7,
+                color: widget.accentColor.withValues(alpha: widget.cancelled ? 0.22 : (0.30 + conf * 0.50)),
+                width: borderWidth,
               ),
               boxShadow: lite
                   ? [

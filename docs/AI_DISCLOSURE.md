@@ -11,16 +11,18 @@ Prepared for **SNH'26 (SpectoV National Hackathon) — App Development Track** i
 
 ---
 
-## 2. Open-Source On-Device AI Models (Optional In-App Download, < 2 GB)
-Both models are downloaded on-demand by the user inside the app directly from Hugging Face and executed 100% locally via `llama.cpp` (`llamadart`):
+## 2. Runtime "Local Engine" Disclosure (Algorithmic Inference Only — Zero Network)
+LifeCache's release APK has **no `android.permission.INTERNET` permission** and bundles **no neural LLM weights**:
 
-| Tier | Model | Quantization | Verified Size | Licence | Source |
-|---|---|---|---:|---|---|
-| Light | Qwen2.5-0.5B-Instruct | Q4_K_M (GGUF) | 469 MB (491,400,032 B) | Apache-2.0 | `https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF` |
-| Medium | Qwen2.5-1.5B-Instruct | Q4_K_M (GGUF) | 1.04 GB (1,117,320,736 B) | Apache-2.0 | `https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF` |
-
+- **What "Local engine" actually does:** All timeline reconstruction, gap inference (`AI-INFERRED`), contradiction detection, confidence calibration, Ask answers, and Timeline briefs run **100% offline using deterministic algorithms** in pure Dart (`packages/lifecache_core` + `app/lib/data/local_ai_service.dart`):
+  1. Temporal clock-drift alignment (`align.dart`)
+  2. Spatio-temporal event clustering (`cluster.dart`)
+  3. Three rule-based contradiction detectors with trust hierarchy (`contradict.dart`)
+  4. Noisy-OR calibrated confidence scoring (`confidence.dart`)
+  5. Conservative travel & routine gap inference capped at 60% (`infer.dart`)
+  6. TF-IDF retrieval + deterministic extractive sentence synthesis (`query.dart` + `local_ai_service.dart`)
 - **No cloud inference APIs** (no OpenAI, Gemini API, Anthropic API, etc.) are called at runtime.
-- **No model weights are bundled in the APK or committed to GitHub.**
+- **No model weights are bundled in the APK or committed to GitHub.** Optional `llamadart` bindings are retained only for locally sideloaded GGUF files on-device; network downloads are disabled by the absence of `INTERNET` permission in the release manifest.
 
 ---
 

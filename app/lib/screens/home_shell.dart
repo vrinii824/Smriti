@@ -106,7 +106,7 @@ class _HomeShellState extends State<HomeShell> {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: 'Local AI Models',
+              tooltip: 'Local engine',
               icon: Badge(
                 isLabelVisible: ai.hasActiveModel,
                 backgroundColor: HelixTokens.evidence,

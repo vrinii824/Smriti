@@ -11,6 +11,7 @@ class GhostCard extends StatelessWidget {
   final String semanticsLabel;
   final bool liteMode;
   final Color color;
+  final VoidCallback? onTap;
 
   const GhostCard({
     super.key,
@@ -18,12 +19,15 @@ class GhostCard extends StatelessWidget {
     required this.semanticsLabel,
     this.liteMode = false,
     this.color = HelixTokens.inferred,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final inner = Padding(padding: const EdgeInsets.all(15), child: child);
     return Semantics(
       label: semanticsLabel,
+      button: onTap != null,
       child: RepaintBoundary(
         child: CustomPaint(
           painter: _WireframeDashPainter(color: color, radius: HelixTokens.rLg),
@@ -35,13 +39,16 @@ class GhostCard extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    color.withValues(alpha: 0.11),
+                    color.withValues(alpha: 0.12),
                     color.withValues(alpha: 0.04),
-                    color.withValues(alpha: 0.10),
+                    color.withValues(alpha: 0.11),
                   ],
                 ),
               ),
-              child: Padding(padding: const EdgeInsets.all(15), child: child),
+              child: Material(
+                color: Colors.transparent,
+                child: onTap != null ? InkWell(onTap: onTap, child: inner) : inner,
+              ),
             ),
           ),
         ),
