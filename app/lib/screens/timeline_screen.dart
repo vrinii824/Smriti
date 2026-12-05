@@ -13,6 +13,7 @@ import '../ui/widgets/ghost_card.dart';
 import '../ui/widgets/time_tunnel.dart';
 import '../widgets/layer_badge.dart';
 import 'event_detail_screen.dart';
+import 'walkthrough_guide_sheet.dart';
 
 enum _LayerFilter { all, evidenceOnly, inferredOnly, realOnly }
 
@@ -84,14 +85,49 @@ class _TimelineScreenState extends State<TimelineScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.timeline_rounded, size: 52, color: HelixTokens.textMuted),
+              Icon(
+                state.evaluationMode ? Icons.timeline_rounded : Icons.sensors_rounded,
+                size: 54,
+                color: state.evaluationMode ? HelixTokens.textMuted : HelixTokens.evidence,
+              ),
               const SizedBox(height: 12),
-              const Text('No timeline events yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => state.loadDemoPersona(seed: 42),
-                icon: const Icon(Icons.bolt_rounded),
-                label: const Text('Load Demo Persona'),
+              Text(
+                state.evaluationMode ? 'No timeline events yet' : 'Production Mode (Real-Time Data)',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                state.evaluationMode
+                    ? 'Load the synthetic persona or capture a memory to begin.'
+                    : 'Running strictly on real device signals (0 synthetic items shown). Capture a live memory or switch to Evaluation Mode.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => _showQuickCapture(context),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add Live Memory'),
+                  ),
+                  if (!state.evaluationMode)
+                    OutlinedButton.icon(
+                      onPressed: () => state.toggleEvaluationMode(true),
+                      icon: const Icon(Icons.science_outlined),
+                      label: const Text('Enable Evaluation Mode'),
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: () => state.loadDemoPersona(seed: 42),
+                      icon: const Icon(Icons.bolt_rounded),
+                      label: const Text('Load Demo Persona'),
+                    ),
+                ],
               ),
             ],
           ),
@@ -361,12 +397,74 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ),
                               IconButton.outlined(
                                 visualDensity: VisualDensity.compact,
-                                tooltip: 'Visual Honesty Legend',
-                                onPressed: () => _showLegend(context),
+                                tooltip: 'Interactive Walkthrough & Legend',
+                                onPressed: () => WalkthroughGuideSheet.show(context, liteMode: state.liteVisuals),
                                 icon: const Icon(Icons.help_outline_rounded, size: 18),
                               ),
                             ],
                           ),
+                          // Healthy Engagement Strip: Memory Streak + Verified Truth Score + 1-Tap Flashback
+                          if (res.events.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Builder(
+                              builder: (ctx) {
+                                final verified = res.events.where((e) => !e.cancelled).toList();
+                                final avgTruth = verified.isEmpty
+                                    ? 0
+                                    : (verified.map((e) => e.confidence).reduce((a, b) => a + b) / verified.length * 100).round();
+                                final topEvent = verified.isNotEmpty
+                                    ? (verified.toList()..sort((a, b) => b.confidence.compareTo(a.confidence))).first
+                                    : res.events.first;
+                                final streakDays = days.length;
+                                final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(HelixTokens.rSm),
+                                  onTap: () => Navigator.of(ctx).push(
+                                    MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: topEvent.id)),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(HelixTokens.rSm),
+                                      gradient: LinearGradient(
+                                        colors: isDark
+                                            ? [HelixTokens.inferred.withValues(alpha: 0.16), HelixTokens.accent.withValues(alpha: 0.14)]
+                                            : [const Color(0xFFFFFBEB), const Color(0xFFF0F9FF)],
+                                      ),
+                                      border: Border.all(color: HelixTokens.inferred.withValues(alpha: 0.4)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.local_fire_department_rounded, size: 16, color: HelixTokens.inferred),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          '${streakDays}d Streak · $avgTruth% Truth',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: Theme.of(ctx).colorScheme.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            '✨ Flashback: ${topEvent.title}',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: HelixTokens.accent,
+                                            ),
+                                          ),
+                                        ),
+                                        const Icon(Icons.chevron_right_rounded, size: 16, color: HelixTokens.accent),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                           if (state.tripDayLoaded > 0) ...[
                             const SizedBox(height: 8),
                             Container(

@@ -9,6 +9,7 @@ import '../ui/widgets/glow_background.dart';
 import '../widgets/layer_badge.dart';
 import 'ask_screen.dart';
 import 'benchmark_screen.dart';
+import 'cinematic_intro_screen.dart';
 import 'conflicts_screen.dart';
 import 'graph_screen.dart';
 import 'insights_screen.dart';
@@ -69,6 +70,13 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
+    if (!state.seenCinematicIntro) {
+      return CinematicIntroScreen(
+        liteMode: state.liteVisuals,
+        onComplete: state.markCinematicIntroSeen,
+      );
+    }
+
     if (!state.hasData) {
       return const WelcomeScreen();
     }
@@ -87,9 +95,17 @@ class _HomeShellState extends State<HomeShell> {
               const Flexible(
                 child: Text('LifeCache', overflow: TextOverflow.ellipsis),
               ),
-              if (state.hasSynthetic) ...[
+              if (state.evaluationMode && state.hasSynthetic) ...[
                 const SizedBox(width: 6),
                 LayerBadge.synthetic(),
+              ] else if (!state.evaluationMode) ...[
+                const SizedBox(width: 6),
+                const LayerBadge(
+                  label: 'PRODUCTION',
+                  color: HelixTokens.evidence,
+                  background: Color(0x2610B981),
+                  icon: Icons.sensors_rounded,
+                ),
               ],
             ],
           ),

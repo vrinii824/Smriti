@@ -153,12 +153,14 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // 2. Tap Visual Honesty Legend (?) button -> opens legend sheet
-    await tester.tap(find.byTooltip('Visual Honesty Legend'));
-    await tester.pumpAndSettle();
-    expect(find.text('Memory Helix Visual Language'), findsOneWidget);
-    await tester.tapAt(const Offset(200, 100));
-    await tester.pumpAndSettle();
+    // 2. Tap Interactive Walkthrough & Legend (?) button -> opens 20-step guide
+    await tester.tap(find.byTooltip('Interactive Walkthrough & Legend'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('App Guide (1/20)'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
 
     // 3. Tap Conflicts tab -> tap Override Policy button -> becomes OVERRIDDEN
     await tester.tap(find.text('Conflicts').last);
@@ -172,9 +174,9 @@ void main() {
     // 4. Tap Ask tab -> tap suggestion chip -> shows answer
     await tester.tap(find.text('Ask'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Where did I have lunch?'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('lunch'), findsWidgets);
+    await tester.tap(find.text('Where is my location?'));
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(find.textContaining('latest verified location'), findsWidgets);
   });
 
   testWidgets('7-Day Trip Case Study steps Day 1 -> Day 7 interactively inside Flutter UI', (tester) async {

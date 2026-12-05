@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
+import '../ui/widgets/helix_3d_stage.dart';
 import '../widgets/layer_badge.dart';
 import '../widgets/tilt_3d_card.dart';
+import 'walkthrough_guide_sheet.dart';
 
 /// Premium 3D-layered first-run onboarding screen.
 /// One tap on "Load Demo Persona (Instant)" populates the full timeline in <2s.
@@ -85,12 +87,17 @@ class WelcomeScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Helix3DStage(height: 148, liteMode: state.liteVisuals),
+                        ),
+                        const SizedBox(height: 12),
                         const Text(
                           'Turn scattered photos, messages, locations, and calendar plans into one trustworthy 3D-layered timeline.',
-                          style: TextStyle(fontSize: 14.5, height: 1.45, color: Color(0xFFE2E8F0)),
+                          style: TextStyle(fontSize: 14, height: 1.45, color: Color(0xFFE2E8F0)),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
@@ -99,6 +106,15 @@ class WelcomeScreen extends StatelessWidget {
                             LayerBadge.evidence(),
                             const Text('vs', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
                             LayerBadge.inferred(),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFFBAE6FD),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () => WalkthroughGuideSheet.show(context, liteMode: state.liteVisuals),
+                              icon: const Icon(Icons.play_circle_outline_rounded, size: 17),
+                              label: const Text('20-Step Guide', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            ),
                           ],
                         ),
                       ],

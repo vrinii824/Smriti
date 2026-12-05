@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../state/lifecache_provider.dart';
 import '../theme/app_theme.dart';
+import 'walkthrough_guide_sheet.dart';
 
 /// Privacy Shield, real photo ingestion with rationale, biometric app lock,
 /// and Markdown/JSON audit export.
@@ -52,6 +53,51 @@ class SettingsScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
+                SwitchListTile(
+                  secondary: Icon(
+                    state.evaluationMode ? Icons.science_rounded : Icons.sensors_rounded,
+                    color: state.evaluationMode ? AppTheme.syntheticColor : AppTheme.evidenceColor,
+                  ),
+                  title: Text(
+                    state.evaluationMode ? 'Evaluation Mode (Synthetic Data)' : 'Production Mode (Real-Time Data)',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    state.evaluationMode
+                        ? 'Evaluating with synthetic persona/trip + live benchmarks. Turn OFF for real device signals only.'
+                        : 'Running strictly on real device EXIF photos & live captured memories ($state.realCount real signals). Turn ON for Evaluator synthetic mode.'
+                            .replaceFirst('\$state.realCount', '${state.realCount}'),
+                  ),
+                  value: state.evaluationMode,
+                  onChanged: (v) async {
+                    await state.toggleEvaluationMode(v);
+                    if (context.mounted && state.statusMessage != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(state.statusMessage!)),
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.movie_filter_rounded, color: AppTheme.primary),
+                  title: const Text('Replay 3D Cinematic Launch Intro', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Watch the cosmic 3D warp-speed intro & 20-step tour'),
+                  trailing: const Icon(Icons.play_arrow_rounded),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    state.replayCinematicIntro();
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.menu_book_rounded, color: AppTheme.primary),
+                  title: const Text('20-Step Interactive Walkthrough Guide', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Step-by-step tour of 3D Helix, Local Engine, Conflicts & Modes'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => WalkthroughGuideSheet.show(context, liteMode: state.liteVisuals),
+                ),
+                const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(Icons.speed_rounded, color: AppTheme.primary),
                   title: const Text('Lite Visuals (Battery / Low-End)', style: TextStyle(fontWeight: FontWeight.w600)),

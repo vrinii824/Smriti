@@ -45,6 +45,8 @@ class LifeCacheProvider extends ChangeNotifier {
   bool appLockEnabled = false;
   bool darkMode = true;
   bool liteVisuals = false;
+  bool evaluationMode = true; // true = Synthetic Evaluation Mode; false = Production (Real-Time Data only)
+  bool seenCinematicIntro = true;
   String? statusMessage;
 
   int demoSeed = 42;
@@ -80,6 +82,9 @@ class LifeCacheProvider extends ChangeNotifier {
       final dm = await _db.getMeta('dark_mode');
       darkMode = dm == null ? true : dm == 'true';
       liteVisuals = (await _db.getMeta('lite_visuals')) == 'true';
+      final em = await _db.getMeta('evaluation_mode');
+      evaluationMode = em == null ? true : em == 'true';
+      seenCinematicIntro = (await _db.getMeta('seen_cinematic_intro')) == 'true';
 
       final savedEvidence = await _db.loadEvidence();
       final savedOverrides = await _db.loadOverrides();
@@ -309,11 +314,42 @@ class LifeCacheProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> markCinematicIntroSeen() async {
+    seenCinematicIntro = true;
+    try {
+      await _db.setMeta('seen_cinematic_intro', 'true');
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void replayCinematicIntro() {
+    seenCinematicIntro = false;
+    notifyListeners();
+  }
+
   Future<void> toggleDarkMode(bool enable) async {
     darkMode = enable;
     try {
       await _db.setMeta('dark_mode', enable ? 'true' : 'false');
     } catch (_) {}
+    notifyListeners();
+  }
+
+  /// Evaluator toggle: switch cleanly between Synthetic Evaluation Mode and
+  /// Real-Time Production Mode (real device photos + user-captured memories only).
+  Future<void> toggleEvaluationMode(bool enable) async {
+    evaluationMode = enable;
+    try {
+      await _db.setMeta('evaluation_mode', enable ? 'true' : 'false');
+    } catch (_) {}
+    if (enable && !hasSynthetic) {
+      await loadDemoPersona(seed: demoSeed, keepReal: true);
+      return;
+    }
+    _recomputeInMemory();
+    statusMessage = enable
+        ? 'Evaluation Mode active (Synthetic + Real signals).'
+        : 'Production Mode active (Real-Time Device Data only · $realCount real signal(s)).';
     notifyListeners();
   }
 
@@ -374,7 +410,10 @@ class LifeCacheProvider extends ChangeNotifier {
   }
 
   void _recomputeInMemory() {
-    result = LifeCacheEngine(config).run(evidence, overrides: overrides);
+    final activeEvidence = evaluationMode
+        ? evidence
+        : evidence.where((e) => !e.synthetic).toList();
+    result = LifeCacheEngine(config).run(activeEvidence, overrides: overrides);
     timeline = buildTimeline(result!);
   }
 

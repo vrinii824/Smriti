@@ -229,21 +229,29 @@ class LocalAiProvider extends ChangeNotifier {
   /// DIRECT EVIDENCE and AI-INFERRED timeline items.
   ///
   /// Uses the loaded `llama.cpp` GGUF model (Qwen2.5 0.5B / 1.5B) when active;
-  /// otherwise runs a zero-download deterministic on-device extractive NLG
-  /// synthesizer so AI answers work immediately out of the box (100% offline).
+  /// otherwise runs a zero-download deterministic on-device conversational +
+  /// extractive synthesizer so BOTH specific timeline queries AND everyday
+  /// natural messages ("hi", "where is my location", "summarize my week",
+  /// "what conflicts do I have") get instant grounded replies (100% offline).
   Stream<String> synthesizeAnswer({
     required String question,
     required QueryAnswer answer,
     required EngineConfig cfg,
+    EngineResult? result,
   }) async* {
     _generating = true;
     notifyListeners();
     try {
       final engine = _engine;
       if (engine == null) {
-        final text = _buildInstantAnswer(question: question, answer: answer, cfg: cfg);
+        final text = _buildInstantAnswer(
+          question: question,
+          answer: answer,
+          cfg: cfg,
+          result: result,
+        );
         for (final word in text.split(' ')) {
-          await Future<void>.delayed(const Duration(milliseconds: 14));
+          await Future<void>.delayed(const Duration(milliseconds: 12));
           yield '$word ';
         }
         return;
@@ -337,42 +345,148 @@ Summary:''';
     required String question,
     required QueryAnswer answer,
     required EngineConfig cfg,
+    EngineResult? result,
   }) {
-    if (answer.items.isEmpty) {
-      return 'No matching events were found in your current on-device timeline for "$question". '
-          'Try one of the suggested questions below or add a new memory from the Timeline tab.';
-    }
-    final evItems = answer.items.where((i) => i.layer == Layer.evidence).toList();
-    final infItems = answer.items.where((i) => i.layer == Layer.inferred).toList();
-    final TimelineItem focus = answer.items.firstWhere(
-      (i) => i.id == answer.focus?.id,
-      orElse: () => answer.items.first,
-    );
-    final t0 = hhmm(focus.start.add(cfg.utcOffset));
-    final t1 = hhmm(focus.end.add(cfg.utcOffset));
-    final confPct = (focus.confidence * 100).round();
+    final q = question.toLowerCase().trim();
+    final offset = cfg.utcOffset;
 
-    final buf = StringBuffer();
-    if (focus.cancelled) {
-      buf.write('DIRECT EVIDENCE confirms "${focus.title}" ($t0–$t1) was CANCELLED ');
-      buf.write('(${focus.subtitle}; confidence $confPct%). ');
-    } else if (focus.layer == Layer.evidence) {
-      buf.write('DIRECT EVIDENCE best match: "${focus.title}" from $t0 to $t1 ');
-      buf.write('(confidence $confPct% — ${focus.subtitle}). ');
-    } else {
-      buf.write('AI-INFERRED match: "${focus.title}" ($t0–$t1, confidence $confPct%). ');
+    // 1. Conversational greetings / help / identity
+    if (RegExp(r'^(hi|hello|hey|yo|namaste|good morning|good evening|sup)\b').hasMatch(q) ||
+        q.contains('who are you') ||
+        q.contains('what can you do') ||
+        q == 'help') {
+      final evCount = result?.events.length ?? 0;
+      final infCount = result?.inferred.length ?? 0;
+      final confCount = result?.conflicts.length ?? 0;
+      return 'Hi! I am LifeCache\'s 100% offline Local Engine. I currently track $evCount DIRECT EVIDENCE events, '
+          '$infCount AI-INFERRED gaps, and $confCount detected conflicts on-device. '
+          'Try asking "Where is my location?", "Summarize my timeline", "What conflicts do I have?", or ask about any place or event!';
     }
 
-    if (evItems.length > 1) {
-      final others = evItems.where((e) => e.id != focus.id).take(2).map((e) => e.title).join(', ');
-      buf.write('Related verified evidence: $others. ');
+    // 2. Location / "Where is my location" / "Where was I" / places visited
+    if (q.contains('location') ||
+        q.contains('where am i') ||
+        q.contains('where was i') ||
+        q.contains('my place') ||
+        q.contains('places') ||
+        q.contains('gps')) {
+      final events = result?.events ?? const <Event>[];
+      final located = events
+          .where((e) => !e.cancelled && (e.placeName != null || e.evidence.any((x) => x.geo != null)))
+          .toList();
+      if (located.isNotEmpty) {
+        final latest = located.last;
+        final place = latest.placeName ?? 'Observed GPS point';
+        final gpsEv = latest.evidence.where((x) => x.geo != null).firstOrNull;
+        final coords = gpsEv?.geo != null ? ' ${gpsEv!.geo}' : '';
+        final t0 = hhmm(latest.start.add(offset));
+        final t1 = hhmm(latest.end.add(offset));
+        final uniquePlaces = located.map((e) => e.placeName).whereType<String>().toSet().take(5).join(', ');
+        return 'DIRECT EVIDENCE latest verified location: $place$coords during "${latest.title}" ($t0–$t1, '
+            'confidence ${(latest.confidence * 100).round()}%). '
+            'Other observed places in your timeline: $uniquePlaces.';
+      }
     }
-    if (infItems.isNotEmpty) {
-      final gap = infItems.first;
-      buf.write('AI-INFERRED context (not direct evidence): ${gap.title} '
-          '(${hhmm(gap.start.add(cfg.utcOffset))}–${hhmm(gap.end.add(cfg.utcOffset))}).');
+
+    // 3. Conflicts / contradictions / mismatches
+    if (q.contains('conflict') || q.contains('contradiction') || q.contains('mismatch') || q.contains('wrong')) {
+      final conflicts = result?.conflicts ?? const <Conflict>[];
+      if (conflicts.isEmpty) {
+        return 'DIRECT EVIDENCE check: Zero contradictions detected in your current timeline.';
+      }
+      final active = conflicts.where((c) => c.userOverride == null).length;
+      final top = conflicts.take(2).map((c) => c.description).join(' · ');
+      return 'Detected ${conflicts.length} conflict(s) ($active active, ${conflicts.length - active} user-overridden). '
+          'Top examples: $top. Open the Conflicts tab to inspect before/after times or override any policy.';
     }
-    return buf.toString().trim();
+
+    // 4. Inferred gaps / travel / missing periods
+    if (q.contains('inferred') || q.contains('gap') || q.contains('travel') || q.contains('missing')) {
+      final infs = result?.inferred ?? const <InferredEvent>[];
+      if (infs.isEmpty) {
+        return 'No AI-INFERRED gaps were needed for your current timeline — all periods are covered by DIRECT EVIDENCE.';
+      }
+      final top = infs.take(2).map((i) => '${i.title} (${(i.confidence * 100).round()}%)').join(', ');
+      return 'AI-INFERRED layer (strictly separate from DIRECT EVIDENCE, capped at 60%): '
+          '${infs.length} inferred gap(s) — $top. Tap any dashed amber ghost card on the Timeline to view its full rationale.';
+    }
+
+    // 5. Summary / today / recent / latest / schedule / timeline overview
+    if (q.contains('summar') ||
+        q.contains('overview') ||
+        q.contains('today') ||
+        q.contains('recent') ||
+        q.contains('latest') ||
+        q.contains('what did i do') ||
+        q.contains('my day') ||
+        q.contains('my week') ||
+        q.contains('schedule')) {
+      final events = result?.events ?? const <Event>[];
+      if (events.isNotEmpty) {
+        final recent = events.reversed.take(3).toList().reversed;
+        final listStr = recent
+            .map((e) => '"${e.title}" (${hhmm(e.start.add(offset))}, ${(e.confidence * 100).round()}%)')
+            .join(', ');
+        return 'DIRECT EVIDENCE summary (${events.length} verified events, ${result?.inferred.length ?? 0} AI-INFERRED gaps, '
+            '${result?.conflicts.length ?? 0} conflicts): Recent highlights include $listStr.';
+      }
+    }
+
+    // 6. Standard TF-IDF grounded retrieval answer
+    if (answer.items.isNotEmpty) {
+      final evItems = answer.items.where((i) => i.layer == Layer.evidence).toList();
+      final infItems = answer.items.where((i) => i.layer == Layer.inferred).toList();
+      final TimelineItem focus = answer.items.firstWhere(
+        (i) => i.id == answer.focus?.id,
+        orElse: () => answer.items.first,
+      );
+      final t0 = hhmm(focus.start.add(offset));
+      final t1 = hhmm(focus.end.add(offset));
+      final confPct = (focus.confidence * 100).round();
+
+      final buf = StringBuffer();
+      if (focus.cancelled) {
+        buf.write('DIRECT EVIDENCE confirms "${focus.title}" ($t0–$t1) was CANCELLED ');
+        buf.write('(${focus.subtitle}; confidence $confPct%). ');
+      } else if (focus.layer == Layer.evidence) {
+        buf.write('DIRECT EVIDENCE best match: "${focus.title}" from $t0 to $t1 ');
+        buf.write('(confidence $confPct% — ${focus.subtitle}). ');
+      } else {
+        buf.write('AI-INFERRED match: "${focus.title}" ($t0–$t1, confidence $confPct%). ');
+      }
+
+      if (evItems.length > 1) {
+        final others = evItems.where((e) => e.id != focus.id).take(2).map((e) => e.title).join(', ');
+        buf.write('Related verified evidence: $others. ');
+      }
+      if (infItems.isNotEmpty) {
+        final gap = infItems.first;
+        buf.write('AI-INFERRED context (not direct evidence): ${gap.title} '
+            '(${hhmm(gap.start.add(offset))}–${hhmm(gap.end.add(offset))}).');
+      }
+      return buf.toString().trim();
+    }
+
+    // 7. Smart fuzzy fallback across places/evidence when TF-IDF has 0 exact hits
+    final events = result?.events ?? const <Event>[];
+    final words = q.split(RegExp(r'[^a-z0-9]+')).where((w) => w.length >= 3).toSet();
+    final fuzzy = events.where((e) {
+      final hay = '${e.title} ${e.placeName ?? ''} ${e.evidence.map((x) => x.text).join(' ')}'.toLowerCase();
+      return words.any((w) => hay.contains(w));
+    }).toList();
+    if (fuzzy.isNotEmpty) {
+      final top = fuzzy.first;
+      return 'DIRECT EVIDENCE partial match: "${top.title}" at ${top.placeName ?? 'recorded location'} '
+          '(${hhmm(top.start.add(offset))}–${hhmm(top.end.add(offset))}, ${(top.confidence * 100).round()}% confidence).';
+    }
+
+    final latest = events.isNotEmpty ? events.last : null;
+    if (latest != null) {
+      return 'I couldn\'t find a direct event matching "$question" in your ${events.length} on-device events. '
+          'Your latest verified memory is "${latest.title}" (${latest.placeName ?? 'on-device'}, ${hhmm(latest.start.add(offset))}). '
+          'Try asking about your location, conflicts, summary, or any suggested chip above.';
+    }
+    return 'No events are loaded yet. Switch to Evaluation Mode in Settings or capture a memory with + Add Memory!';
   }
 
   String _buildInstantBrief({

@@ -34,16 +34,16 @@ class _AskScreenState extends State<AskScreen> {
 
   static const _demoSuggestions = [
     'What happened at my college presentation?',
-    'Where did I have lunch?',
+    'Where is my location?',
     'Was gym cancelled?',
-    'What happened at Phoenix Mall?',
+    'Summarize my timeline',
   ];
 
   static const _tripSuggestions = [
     'Was scuba diving cancelled?',
-    'Where did I stay in Goa?',
+    'Where is my location?',
     'What happened at Hampi?',
-    'How did I get from Goa to Hampi?',
+    'Summarize my timeline',
   ];
 
   List<String> _suggestionsFor(LifeCacheProvider state) =>
@@ -72,7 +72,7 @@ class _AskScreenState extends State<AskScreen> {
       _aiSynthesis = '';
     });
     _sub = ai
-        .synthesizeAnswer(question: q, answer: ans, cfg: state.config)
+        .synthesizeAnswer(question: q, answer: ans, cfg: state.config, result: res)
         .listen((tok) {
       if (!mounted) return;
       setState(() => _aiSynthesis += tok);
