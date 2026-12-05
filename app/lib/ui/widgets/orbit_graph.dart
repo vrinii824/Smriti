@@ -62,6 +62,7 @@ class _OrbitGraphState extends State<OrbitGraph> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final lite = widget.liteMode || reduce;
 
@@ -86,6 +87,7 @@ class _OrbitGraphState extends State<OrbitGraph> with SingleTickerProviderStateM
                 yaw: yaw,
                 pitch: _pitch,
                 utcOffset: widget.utcOffset,
+                isDark: isDark,
               ),
             );
           },
@@ -121,6 +123,7 @@ class _OrbitPainter extends CustomPainter {
   final double yaw;
   final double pitch;
   final Duration utcOffset;
+  final bool isDark;
 
   _OrbitPainter({
     required this.events,
@@ -129,6 +132,7 @@ class _OrbitPainter extends CustomPainter {
     required this.yaw,
     required this.pitch,
     required this.utcOffset,
+    required this.isDark,
   });
 
   @override
@@ -286,7 +290,7 @@ class _OrbitPainter extends CustomPainter {
             style: TextStyle(
               fontSize: (10.5 * p.scale).clamp(8.5, 12.0),
               fontWeight: FontWeight.w700,
-              color: HelixTokens.textPrimary.withValues(alpha: alpha),
+              color: (isDark ? HelixTokens.textPrimary : const Color(0xFF0F172A)).withValues(alpha: alpha),
             ),
           ),
           maxLines: 1,
@@ -300,5 +304,5 @@ class _OrbitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OrbitPainter old) =>
-      old.yaw != yaw || old.pitch != pitch || old.events != events || old.inferred != inferred;
+      old.isDark != isDark || old.yaw != yaw || old.pitch != pitch || old.events != events || old.inferred != inferred;
 }

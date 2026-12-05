@@ -96,6 +96,16 @@ class _HomeShellState extends State<HomeShell> {
           actions: [
             IconButton(
               visualDensity: VisualDensity.compact,
+              tooltip: state.darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+              icon: Icon(
+                state.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                size: 20,
+                color: state.darkMode ? HelixTokens.inferredGlow : const Color(0xFF1D4ED8),
+              ),
+              onPressed: () => state.toggleDarkMode(!state.darkMode),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
               tooltip: 'Local AI Models',
               icon: Badge(
                 isLabelVisible: ai.hasActiveModel,

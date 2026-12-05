@@ -58,6 +58,7 @@ class _FracturedCardState extends State<FracturedCard> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final lite = widget.liteMode || reduce;
     final accent = widget.overridden ? HelixTokens.accent : HelixTokens.conflict;
@@ -71,10 +72,9 @@ class _FracturedCardState extends State<FracturedCard> with SingleTickerProvider
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(HelixTokens.rLg),
             gradient: LinearGradient(
-              colors: [
-                HelixTokens.bgGlass,
-                accent.withValues(alpha: 0.14),
-              ],
+              colors: isDark
+                  ? [HelixTokens.bgGlass, accent.withValues(alpha: 0.14)]
+                  : [Colors.white.withValues(alpha: 0.96), accent.withValues(alpha: 0.09)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

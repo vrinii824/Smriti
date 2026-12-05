@@ -86,13 +86,13 @@ class EventDetailScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       ev.title,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: HelixTokens.textPrimary),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
                       '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
-                      style: const TextStyle(color: HelixTokens.textSecondary, fontSize: 13.5),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13.5),
                     ),
                     if (ev.place != null) ...[
                       const SizedBox(height: 4),

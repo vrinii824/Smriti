@@ -54,17 +54,20 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final simplified = widget.liteMode || reduceMotion;
 
     return Stack(
       children: [
-        // Layer 1: Deep cosmic navy gradient
-        const Positioned.fill(
+        // Layer 1: Adaptive backdrop (Cosmic Navy in Dark Mode, Pearl Sky in Light Mode)
+        Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [HelixTokens.bgVoid, HelixTokens.bgMid, Color(0xFF071026)],
+                colors: isDark
+                    ? const [HelixTokens.bgVoid, HelixTokens.bgMid, Color(0xFF071026)]
+                    : const [Color(0xFFF0F6FF), Color(0xFFF8FAFC), Color(0xFFEFF6FF)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
@@ -72,7 +75,7 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
           ),
         ),
 
-        // Layer 2: Soft parallax nebula glows
+        // Layer 2: Soft parallax nebula glows + drifting particles
         if (!simplified)
           Positioned.fill(
             child: RepaintBoundary(
@@ -83,6 +86,7 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
                     painter: _NebulaDustPainter(
                       phase: _ctrl.value,
                       parallax: widget.parallaxOffset,
+                      isDark: isDark,
                     ),
                   ),
                 ),
@@ -100,11 +104,13 @@ class _GlowBackgroundState extends State<GlowBackground> with SingleTickerProvid
 class _NebulaDustPainter extends CustomPainter {
   final double phase;
   final double parallax;
-  const _NebulaDustPainter({required this.phase, required this.parallax});
+  final bool isDark;
+  const _NebulaDustPainter({required this.phase, required this.parallax, required this.isDark});
 
   @override
   void paint(Canvas canvas, Size size) {
     final pShift = (parallax * 14).clamp(-40.0, 40.0);
+    final glowMul = isDark ? 1.0 : 0.75;
 
     // Top-right electric cyan glow
     final cyanCenter = Offset(size.width * 0.85, size.height * 0.14 - pShift * 0.5);
@@ -113,7 +119,7 @@ class _NebulaDustPainter extends CustomPainter {
       size.width * 0.55,
       Paint()
         ..shader = RadialGradient(
-          colors: [HelixTokens.accent.withValues(alpha: 0.14), Colors.transparent],
+          colors: [HelixTokens.accent.withValues(alpha: 0.14 * glowMul), Colors.transparent],
         ).createShader(Rect.fromCircle(center: cyanCenter, radius: size.width * 0.55)),
     );
 
@@ -124,7 +130,7 @@ class _NebulaDustPainter extends CustomPainter {
       size.width * 0.48,
       Paint()
         ..shader = RadialGradient(
-          colors: [HelixTokens.evidence.withValues(alpha: 0.09), Colors.transparent],
+          colors: [HelixTokens.evidence.withValues(alpha: 0.09 * glowMul), Colors.transparent],
         ).createShader(Rect.fromCircle(center: emCenter, radius: size.width * 0.48)),
     );
 
@@ -135,7 +141,7 @@ class _NebulaDustPainter extends CustomPainter {
       size.width * 0.45,
       Paint()
         ..shader = RadialGradient(
-          colors: [HelixTokens.synthetic.withValues(alpha: 0.10), Colors.transparent],
+          colors: [HelixTokens.synthetic.withValues(alpha: 0.10 * glowMul), Colors.transparent],
         ).createShader(Rect.fromCircle(center: viCenter, radius: size.width * 0.45)),
     );
 
@@ -146,12 +152,15 @@ class _NebulaDustPainter extends CustomPainter {
       final baseX = ((seed * 197.3) % 1.0) * size.width;
       final baseY = (((seed * 311.7) % 1.0) * size.height + phase * 36 * (0.4 + (i % 3) * 0.3)) % size.height;
       final twinkle = 0.25 + 0.55 * (0.5 + 0.5 * math.sin(phase * 2 * math.pi + i));
-      dot.color = (i % 4 == 0 ? HelixTokens.accent : HelixTokens.textPrimary).withValues(alpha: twinkle * 0.32);
+      final baseCol = isDark
+          ? (i % 4 == 0 ? HelixTokens.accent : HelixTokens.textPrimary)
+          : (i % 4 == 0 ? const Color(0xFF1D4ED8) : const Color(0xFF64748B));
+      dot.color = baseCol.withValues(alpha: twinkle * (isDark ? 0.32 : 0.22));
       canvas.drawCircle(Offset(baseX, baseY), (i % 3 == 0) ? 1.6 : 1.0, dot);
     }
   }
 
   @override
   bool shouldRepaint(covariant _NebulaDustPainter old) =>
-      (old.phase - phase).abs() > 0.002 || (old.parallax - parallax).abs() > 0.05;
+      old.isDark != isDark || (old.phase - phase).abs() > 0.002 || (old.parallax - parallax).abs() > 0.05;
 }

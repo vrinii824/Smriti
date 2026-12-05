@@ -66,6 +66,7 @@ class _DepthCardState extends State<DepthCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final lite = widget.liteMode || reduceMotion;
     final conf = widget.confidence.clamp(0.1, 1.0);
@@ -73,16 +74,21 @@ class _DepthCardState extends State<DepthCard> {
     final cardAlpha = widget.cancelled ? 0.52 : (0.62 + 0.38 * conf);
     // Card thickness (stacked shadow depth) & glow scale with confidence.
     final thickness = (2.0 + conf * 5.0);
-    final glowAlpha = widget.cancelled ? 0.08 : (0.12 + conf * 0.28);
+    final glowAlpha = widget.cancelled ? 0.08 : (0.12 + conf * 0.24);
 
     final inner = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(HelixTokens.rLg),
         gradient: LinearGradient(
-          colors: [
-            HelixTokens.bgGlass.withValues(alpha: 0.90),
-            HelixTokens.bgSurface.withValues(alpha: 0.84),
-          ],
+          colors: isDark
+              ? [
+                  HelixTokens.bgGlass.withValues(alpha: 0.90),
+                  HelixTokens.bgSurface.withValues(alpha: 0.84),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.94),
+                  const Color(0xFFF1F5F9).withValues(alpha: 0.88),
+                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

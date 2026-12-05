@@ -143,6 +143,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final useLiteTunnel = state.liteVisuals || !_tunnelMode || isCompactHeight;
 
     Widget buildTimelineCard(BuildContext ctx, int idx, bool isFocused) {
+      final cs = Theme.of(ctx).colorScheme;
+      final isDark = Theme.of(ctx).brightness == Brightness.dark;
       final it = filtered[idx];
       final t0 = hhmm(it.start.add(offset));
       final t1 = hhmm(it.end.add(offset));
@@ -152,6 +154,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       if (it.layer == Layer.inferred) {
         final inf = infById[it.id]!;
         final pct = (inf.confidence * 100).round();
+        final amberInk = isDark ? HelixTokens.inferredGlow : const Color(0xFFB45309);
         return GhostCard(
           liteMode: state.liteVisuals,
           semanticsLabel: 'AI-inferred ${inf.kind.name}: ${inf.title}, $pct percent confidence. ${inf.rationale}',
@@ -173,28 +176,28 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     ),
                     child: Text(
                       inf.kind == InferenceKind.travel ? 'TRAVEL GAP' : 'ROUTINE GAP',
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: HelixTokens.inferredGlow),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: amberInk),
                     ),
                   ),
                   Text(
                     '$pct% (cap 60%)',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: HelixTokens.inferredGlow),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: amberInk),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
                 inf.title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: HelixTokens.textPrimary),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: cs.onSurface),
               ),
               const SizedBox(height: 3),
-              Text(range, style: const TextStyle(fontSize: 12, color: HelixTokens.inferredGlow)),
+              Text(range, style: TextStyle(fontSize: 12, color: amberInk)),
               const SizedBox(height: 6),
               Text(
                 inf.rationale,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.2, height: 1.38, color: HelixTokens.textSecondary),
+                style: TextStyle(fontSize: 12.2, height: 1.38, color: cs.onSurfaceVariant),
               ),
             ],
           ),
@@ -220,7 +223,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               if (!isAllSynthetic)
                 const LayerBadge(
                   label: 'REAL DEVICE',
-                  color: HelixTokens.accent,
+                  color: HelixTokens.accentDeep,
                   background: Color(0x2638BDF8),
                   icon: Icons.phone_android_rounded,
                 ),
@@ -229,7 +232,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 13,
-                  color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidenceGlow,
+                  color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidence,
                 ),
               ),
             ],
@@ -241,7 +244,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               fontSize: 16.5,
               fontWeight: FontWeight.w800,
               decoration: ev.cancelled ? TextDecoration.lineThrough : null,
-              color: ev.cancelled ? HelixTokens.textMuted : HelixTokens.textPrimary,
+              color: ev.cancelled ? cs.onSurfaceVariant : cs.onSurface,
             ),
           ),
           const SizedBox(height: 4),
@@ -252,10 +255,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.schedule_rounded, size: 14, color: HelixTokens.accent),
+                  Icon(Icons.schedule_rounded, size: 14, color: cs.primary),
                   const SizedBox(width: 4),
                   Flexible(
-                    child: Text(range, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.2, color: HelixTokens.textSecondary)),
+                    child: Text(range, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.2, color: cs.onSurfaceVariant)),
                   ),
                 ],
               ),
@@ -263,10 +266,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.place_outlined, size: 14, color: HelixTokens.accent),
+                    Icon(Icons.place_outlined, size: 14, color: cs.primary),
                     const SizedBox(width: 2),
                     Flexible(
-                      child: Text(ev.placeName!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.2, color: HelixTokens.textSecondary)),
+                      child: Text(ev.placeName!, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.2, color: cs.onSurfaceVariant)),
                     ),
                   ],
                 ),
@@ -281,13 +284,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: cs.surfaceContainerHighest.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: HelixTokens.borderGlass),
+                    border: Border.all(color: cs.outlineVariant),
                   ),
                   child: Text(
                     '${ev.evidence.where((e) => e.type == t).length} ${t.name}',
-                    style: const TextStyle(fontSize: 11, color: HelixTokens.textSecondary),
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                   ),
                 ),
             ],
@@ -584,19 +587,21 @@ class _MetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: HelixTokens.bgGlass,
+          color: isDark ? HelixTokens.bgGlass : Colors.white.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(HelixTokens.rSm),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: color)),
-            Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: HelixTokens.textSecondary)),
+            Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
           ],
         ),
       ),

@@ -37,7 +37,7 @@ void main() {
     expect(find.textContaining('presentation'), findsWidgets);
 
     // 4. Switch to Conflicts tab (FracturedCards)
-    await tester.tap(find.text('Conflicts'));
+    await tester.tap(find.text('Conflicts').last);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Resolution Trust Hierarchy'), findsOneWidget);
 
@@ -98,5 +98,38 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'presentation');
     await tester.pumpAndSettle();
     expect(find.textContaining('presentation'), findsWidgets);
+  });
+
+  testWidgets('1-tap Light Mode <-> Dark Mode toggle works across all 3D screens without overflow', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final provider = LifeCacheProvider();
+    await provider.init(skipPersistence: true);
+    await provider.loadDemoPersona(seed: 42);
+
+    await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: LocalAiProvider()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Default is Dark Mode -> tap sun icon to switch to Light Mode
+    expect(provider.darkMode, isTrue);
+    await tester.tap(find.byTooltip('Switch to Light Mode'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(provider.darkMode, isFalse);
+
+    // Traverse Timeline, Ask, Conflicts, Graph in Light Mode
+    expect(find.text('DIRECT EVIDENCE'), findsWidgets);
+    await tester.tap(find.text('Conflicts').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Resolution Trust Hierarchy'), findsOneWidget);
+    await tester.tap(find.text('Graph'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('3D Memory Helix Graph'), findsOneWidget);
+
+    // Tap moon icon to switch back to Dark Mode
+    await tester.tap(find.byTooltip('Switch to Dark Mode'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(provider.darkMode, isTrue);
   });
 }

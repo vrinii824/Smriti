@@ -187,7 +187,7 @@ class _AskScreenState extends State<AskScreen> {
                   Expanded(
                     child: Text(
                       _answer!.interpretation,
-                      style: const TextStyle(fontSize: 12.5, color: HelixTokens.textPrimary, height: 1.35),
+                      style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurface, height: 1.35),
                     ),
                   ),
                 ],
@@ -216,9 +216,9 @@ class _AskScreenState extends State<AskScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: HelixTokens.textPrimary)),
+                    Text(it.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 4),
-                    Text(it.subtitle, style: const TextStyle(fontSize: 12.5, color: HelixTokens.textSecondary)),
+                    Text(it.subtitle, style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   ],
                 ),
               )
@@ -254,11 +254,11 @@ class _AskScreenState extends State<AskScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(it.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: HelixTokens.textPrimary)),
+                    Text(it.title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Theme.of(context).colorScheme.onSurface)),
                     const SizedBox(height: 2),
                     Text(
                       '${it.subtitle} · Confidence ${(it.confidence * 100).round()}%',
-                      style: const TextStyle(fontSize: 12, color: HelixTokens.textSecondary),
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),

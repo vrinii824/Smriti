@@ -83,11 +83,11 @@ class ConflictsScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(c.description, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.35)),
                   const SizedBox(height: 8),
-                  Text('Policy: ${c.policyApplied}', style: const TextStyle(fontSize: 12.5, color: HelixTokens.textSecondary)),
+                  Text('Policy: ${c.policyApplied}', style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 2),
                   Text(
                     'Active resolution: ${c.resolution}',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: HelixTokens.textPrimary),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
