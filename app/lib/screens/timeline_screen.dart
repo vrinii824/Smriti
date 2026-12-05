@@ -56,10 +56,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   void _generateBrief(LifeCacheProvider state, LocalAiProvider ai, String scopeLabel, List<TimelineItem> items) {
-    if (!ai.hasActiveModel) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelsScreen()));
-      return;
-    }
     _briefSub?.cancel();
     setState(() => _dailyBrief = '');
     _briefSub = ai
@@ -426,11 +422,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           filtered,
                         ),
                         icon: const Icon(Icons.auto_awesome_rounded, size: 15),
-                        label: Text(ai.hasActiveModel ? 'AI Brief' : 'Local AI', style: const TextStyle(fontSize: 12)),
+                        label: const Text('AI Brief', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ),
-                  if (_dailyBrief.isNotEmpty) ...[
+                  if (_dailyBrief.isNotEmpty || ai.isGenerating) ...[
                     const SizedBox(height: 8),
                     GhostCard(
                       color: HelixTokens.accent,
@@ -441,8 +437,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         children: [
                           Row(
                             children: [
-                              LayerBadge.localAi('LOCAL AI BRIEF (NOT DIRECT EVIDENCE)'),
-                              const Spacer(),
+                              Expanded(
+                                child: LayerBadge.localAi(
+                                  ai.hasActiveModel ? 'QWEN2.5 LOCAL AI BRIEF' : 'ON-DEVICE AI BRIEF (OFFLINE)',
+                                ),
+                              ),
+                              if (!ai.hasActiveModel)
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  ),
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const ModelsScreen()),
+                                  ),
+                                  child: const Text('GGUF', style: TextStyle(fontSize: 11)),
+                                ),
                               IconButton(
                                 visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.close_rounded, size: 16),
@@ -450,7 +460,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ),
                             ],
                           ),
-                          Text(_dailyBrief.trim(), style: const TextStyle(fontSize: 12.2, color: HelixTokens.textPrimary)),
+                          const SizedBox(height: 4),
+                          Text(
+                            _dailyBrief.isEmpty ? 'Generating grounded on-device brief...' : _dailyBrief.trim(),
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              height: 1.4,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
                         ],
                       ),
                     ),

@@ -227,16 +227,28 @@ class LocalAiProvider extends ChangeNotifier {
 
   /// Streams a grounded on-device answer strictly constrained to the retrieved
   /// DIRECT EVIDENCE and AI-INFERRED timeline items.
+  ///
+  /// Uses the loaded `llama.cpp` GGUF model (Qwen2.5 0.5B / 1.5B) when active;
+  /// otherwise runs a zero-download deterministic on-device extractive NLG
+  /// synthesizer so AI answers work immediately out of the box (100% offline).
   Stream<String> synthesizeAnswer({
     required String question,
     required QueryAnswer answer,
     required EngineConfig cfg,
   }) async* {
-    final engine = _engine;
-    if (engine == null) return;
     _generating = true;
     notifyListeners();
     try {
+      final engine = _engine;
+      if (engine == null) {
+        final text = _buildInstantAnswer(question: question, answer: answer, cfg: cfg);
+        for (final word in text.split(' ')) {
+          await Future<void>.delayed(const Duration(milliseconds: 14));
+          yield '$word ';
+        }
+        return;
+      }
+
       final ctxBuf = StringBuffer();
       for (final it in answer.items.take(8)) {
         final tag = it.layer == Layer.evidence ? 'DIRECT EVIDENCE' : 'AI-INFERRED';
@@ -278,11 +290,24 @@ Answer:''';
     required List<Conflict> conflicts,
     required EngineConfig cfg,
   }) async* {
-    final engine = _engine;
-    if (engine == null) return;
     _generating = true;
     notifyListeners();
     try {
+      final engine = _engine;
+      if (engine == null) {
+        final text = _buildInstantBrief(
+          scopeLabel: scopeLabel,
+          items: items,
+          conflicts: conflicts,
+          cfg: cfg,
+        );
+        for (final word in text.split(' ')) {
+          await Future<void>.delayed(const Duration(milliseconds: 12));
+          yield '$word ';
+        }
+        return;
+      }
+
       final buf = StringBuffer();
       for (final it in items.take(12)) {
         final tag = it.layer == Layer.evidence ? 'EVIDENCE' : 'INFERRED';
@@ -306,6 +331,76 @@ Summary:''';
       _generating = false;
       notifyListeners();
     }
+  }
+
+  String _buildInstantAnswer({
+    required String question,
+    required QueryAnswer answer,
+    required EngineConfig cfg,
+  }) {
+    if (answer.items.isEmpty) {
+      return 'No matching events were found in your current on-device timeline for "$question". '
+          'Try one of the suggested questions below or add a new memory from the Timeline tab.';
+    }
+    final evItems = answer.items.where((i) => i.layer == Layer.evidence).toList();
+    final infItems = answer.items.where((i) => i.layer == Layer.inferred).toList();
+    final TimelineItem focus = answer.items.firstWhere(
+      (i) => i.id == answer.focus?.id,
+      orElse: () => answer.items.first,
+    );
+    final t0 = hhmm(focus.start.add(cfg.utcOffset));
+    final t1 = hhmm(focus.end.add(cfg.utcOffset));
+    final confPct = (focus.confidence * 100).round();
+
+    final buf = StringBuffer();
+    if (focus.cancelled) {
+      buf.write('DIRECT EVIDENCE confirms "${focus.title}" ($t0–$t1) was CANCELLED ');
+      buf.write('(${focus.subtitle}; confidence $confPct%). ');
+    } else if (focus.layer == Layer.evidence) {
+      buf.write('DIRECT EVIDENCE best match: "${focus.title}" from $t0 to $t1 ');
+      buf.write('(confidence $confPct% — ${focus.subtitle}). ');
+    } else {
+      buf.write('AI-INFERRED match: "${focus.title}" ($t0–$t1, confidence $confPct%). ');
+    }
+
+    if (evItems.length > 1) {
+      final others = evItems.where((e) => e.id != focus.id).take(2).map((e) => e.title).join(', ');
+      buf.write('Related verified evidence: $others. ');
+    }
+    if (infItems.isNotEmpty) {
+      final gap = infItems.first;
+      buf.write('AI-INFERRED context (not direct evidence): ${gap.title} '
+          '(${hhmm(gap.start.add(cfg.utcOffset))}–${hhmm(gap.end.add(cfg.utcOffset))}).');
+    }
+    return buf.toString().trim();
+  }
+
+  String _buildInstantBrief({
+    required String scopeLabel,
+    required List<TimelineItem> items,
+    required List<Conflict> conflicts,
+    required EngineConfig cfg,
+  }) {
+    final ev = items.where((i) => i.layer == Layer.evidence).toList();
+    final inf = items.where((i) => i.layer == Layer.inferred).toList();
+    final activeConflicts = conflicts.where((c) => c.userOverride == null).toList();
+    final topHighlights = ev.take(3).map((e) => '${hhmm(e.start.add(cfg.utcOffset))} ${e.title}').join(' · ');
+
+    final buf = StringBuffer();
+    buf.write('• DIRECT EVIDENCE ($scopeLabel): ${ev.length} verified event(s)');
+    if (topHighlights.isNotEmpty) buf.write(' — $topHighlights');
+    buf.write('.\n');
+    if (inf.isNotEmpty) {
+      buf.write('• AI-INFERRED GAPS: ${inf.length} transition/routine gap(s) bridged (kept strictly separate from evidence).\n');
+    } else {
+      buf.write('• AI-INFERRED GAPS: No unverified gaps needed for this view.\n');
+    }
+    if (activeConflicts.isNotEmpty) {
+      buf.write('• CONFLICTS: ${activeConflicts.length} active contradiction(s) detected and resolved via trust hierarchy (tap Conflicts tab to override).');
+    } else {
+      buf.write('• CONFLICTS: All signals are consistent or user-resolved.');
+    }
+    return buf.toString();
   }
 
   @override

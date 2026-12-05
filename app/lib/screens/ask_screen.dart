@@ -26,17 +26,28 @@ class AskScreen extends StatefulWidget {
 }
 
 class _AskScreenState extends State<AskScreen> {
-  final _ctrl = TextEditingController(text: 'What happened at my college presentation?');
+  final _ctrl = TextEditingController();
   QueryAnswer? _answer;
   String _aiSynthesis = '';
   StreamSubscription<String>? _sub;
+  bool _autoRan = false;
 
-  static const _suggestions = [
+  static const _demoSuggestions = [
     'What happened at my college presentation?',
     'Where did I have lunch?',
     'Was gym cancelled?',
     'What happened at Phoenix Mall?',
   ];
+
+  static const _tripSuggestions = [
+    'Was scuba diving cancelled?',
+    'Where did I stay in Goa?',
+    'What happened at Hampi?',
+    'How did I get from Goa to Hampi?',
+  ];
+
+  List<String> _suggestionsFor(LifeCacheProvider state) =>
+      state.tripDayLoaded > 0 ? _tripSuggestions : _demoSuggestions;
 
   @override
   void dispose() {
@@ -46,23 +57,26 @@ class _AskScreenState extends State<AskScreen> {
   }
 
   void _runQuery(LifeCacheProvider state, LocalAiProvider ai, [String? preset]) {
-    if (preset != null) _ctrl.text = preset;
+    if (preset != null) {
+      _ctrl.text = preset;
+      _ctrl.selection = TextSelection.collapsed(offset: preset.length);
+    }
+    final q = _ctrl.text.trim();
     final res = state.result;
-    if (res == null || _ctrl.text.trim().isEmpty) return;
+    if (res == null || q.isEmpty) return;
+    FocusScope.of(context).unfocus();
     _sub?.cancel();
-    final ans = answerQuery(res, _ctrl.text.trim(), cfg: state.config);
+    final ans = answerQuery(res, q, cfg: state.config);
     setState(() {
       _answer = ans;
       _aiSynthesis = '';
     });
-    if (ai.hasActiveModel && ans.items.isNotEmpty) {
-      _sub = ai
-          .synthesizeAnswer(question: _ctrl.text.trim(), answer: ans, cfg: state.config)
-          .listen((tok) {
-        if (!mounted) return;
-        setState(() => _aiSynthesis += tok);
-      });
-    }
+    _sub = ai
+        .synthesizeAnswer(question: q, answer: ans, cfg: state.config)
+        .listen((tok) {
+      if (!mounted) return;
+      setState(() => _aiSynthesis += tok);
+    });
   }
 
   @override
@@ -70,6 +84,16 @@ class _AskScreenState extends State<AskScreen> {
     final state = context.watch<LifeCacheProvider>();
     final ai = context.watch<LocalAiProvider>();
     final offset = state.config.utcOffset;
+    final suggestions = _suggestionsFor(state);
+
+    if (!_autoRan && state.result != null) {
+      _autoRan = true;
+      final initialQ = _ctrl.text.trim().isEmpty ? suggestions.first : _ctrl.text.trim();
+      _ctrl.text = initialQ;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _runQuery(state, ai, initialQ);
+      });
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -139,7 +163,7 @@ class _AskScreenState extends State<AskScreen> {
           spacing: 8,
           runSpacing: 6,
           children: [
-            for (final q in _suggestions)
+            for (final q in suggestions)
               ActionChip(
                 label: Text(q, style: const TextStyle(fontSize: 12)),
                 onPressed: state.result == null ? null : () => _runQuery(state, ai, q),
@@ -148,7 +172,7 @@ class _AskScreenState extends State<AskScreen> {
         ),
         const SizedBox(height: 16),
 
-        if (ai.hasActiveModel && (_aiSynthesis.isNotEmpty || ai.isGenerating)) ...[
+        if (_aiSynthesis.isNotEmpty || ai.isGenerating) ...[
           GhostCard(
             color: HelixTokens.accent,
             liteMode: state.liteVisuals,
@@ -156,10 +180,16 @@ class _AskScreenState extends State<AskScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    LayerBadge.localAi('LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)'),
-                    const Spacer(),
+                    LayerBadge.localAi(
+                      ai.hasActiveModel
+                          ? '${ai.activeSpec!.name.toUpperCase()} · LLM'
+                          : 'ON-DEVICE AI (OFFLINE)',
+                    ),
                     if (ai.isGenerating)
                       const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                   ],
@@ -167,7 +197,7 @@ class _AskScreenState extends State<AskScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _aiSynthesis.isEmpty ? 'Synthesizing locally on-device...' : _aiSynthesis.trim(),
-                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: HelixTokens.textPrimary),
+                  style: TextStyle(fontSize: 13.5, height: 1.45, color: Theme.of(context).colorScheme.onSurface),
                 ),
               ],
             ),
