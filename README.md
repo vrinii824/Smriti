@@ -8,24 +8,23 @@
 
 ## Key Capabilities
 
-1. **Strict Evidence vs. Inference Separation**
-   - **DIRECT EVIDENCE** (`Event` objects, solid cards, `events` SQLite table) is backed exclusively by observed/logged personal signals.
-   - **AI-INFERRED** (`InferredEvent` objects, dashed amber cards, `inferred_events` SQLite table) captures unexplained travel gaps (>500 m) and recurring routine gaps. Confidence is strictly capped at **60%** (`0.60`), every card displays a plain-English rationale, and inferred items are **never merged** into the evidence layer.
-2. **Explainable Evidence Confidence (`confidence.dart`)**
+1. **Strict Evidence vs. Inference Separation & Zero `INTERNET` Permission**
+   - **Zero `android.permission.INTERNET`** in the release APK (verified via `aapt dump permissions`). All personal signals stay strictly in local SQLite.
+   - **DIRECT EVIDENCE** (`Event` objects, solid frosted crystal cards whose border thickness, glow, and opacity encode confidence, `events` SQLite table) is backed exclusively by observed/logged personal signals.
+   - **AI-INFERRED** (`InferredEvent` objects, hollow dashed amber Ghost Cards, `inferred_events` SQLite table) captures unexplained travel gaps (>500 m) and recurring routine gaps. Confidence is strictly capped at **60%** (`0.60`), tapping any ghost card opens its full algorithmic rationale, and inferred items are **never merged** into the evidence layer.
+2. **Signature Pure-Flutter 3D "Memory Helix" UI/UX (Light + Dark Mode + Lite Visuals)**
+   - **3D Cosmic Warp-Speed Cinematic Launch Intro** (`cinematic_intro_screen.dart`) + **Beautified Animated 20-Step Interactive Walkthrough Guide** (`walkthrough_guide_sheet.dart`) grouped into 5 chapters so first-time users and evaluators immediately understand every capability.
+   - **Three.js-Style Pure-Flutter 3D Double-Helix Stage** (`helix_3d_stage.dart`) + **3D Z-Axis `TimeTunnel`** (`time_tunnel.dart`) with scroll-driven `Matrix4` perspective, distance opacity/blur, collapsible header, shrinking `+ Add Memory` FAB, and **Memory Streak 🔥 / Truth Score / 1-Tap Flashback** bar.
+3. **Explainable Evidence Confidence (`confidence.dart`)**
    - Combines independent source-type reliability priors via noisy-OR (`1 − Π(1 − pᵢ)`) with explicit consistency penalties (cancelled plans `×0.20`, single-item events `×0.85`, timezone-naive EXIF clocks `×0.95`). Every factor is shown line-by-line in **Event Detail**.
-3. **Contradiction Detection & Persistent Overrides (`contradict.dart`)**
+4. **Contradiction Detection & Persistent Overrides (`contradict.dart`)**
    - Trust hierarchy: **User Override > Observed (Photo/GPS) > Claimed (Message) > Planned (Calendar)**.
-   - Detects **Cancelled Plans**, **Time Shifts**, and **Impossible Locations** (>150 km/h GPS glitches). Every conflict receives a deterministic FNV-1a ID so user overrides persist in local SQLite across restarts.
-4. **Offline Ask + Optional On-Device Local AI Models (< 2 GB)**
-   - Works instantaneously with **zero downloads** via deterministic rule-based + TF-IDF search (`"What happened at my college presentation?"`).
-   - Includes an in-app **Local AI Model Manager** (`llamadart` / `llama.cpp` + `dio`) offering two open-source Apache-2.0 GGUF models, both under 2 GB:
-     - **Light:** `Qwen2.5-0.5B-Instruct (Q4_K_M)` — **469 MB**
-     - **Medium:** `Qwen2.5-1.5B-Instruct (Q4_K_M)` — **1.04 GB**
-   - Downloaded on-demand after install; inference runs **100% offline in Airplane Mode** and is strictly badged **`LOCAL AI SYNTHESIS (NOT DIRECT EVIDENCE)`**.
-5. **Real-Life Usability**
-   - One-tap **"Load Demo Persona"** onboarding (<10 seconds to a populated timeline).
-   - Real device photo EXIF ingestion (`photo_manager` / MediaStore) with permission rationale and graceful denial.
-   - Quick manual memory capture, Experience Graph viewer, Biometric/PIN app lock (`local_auth`), and one-tap Markdown/JSON audit export.
+   - Detects **Cancelled Plans**, **Time Shifts**, and **Impossible Locations** (>150 km/h GPS glitches). Conflict cards vary visually by kind, display crisp before/after time strips (e.g. `Calendar 18:30 → Observed 18:55 (GPS)`), tuck raw IDs into `Details`, and persist user overrides in SQLite across force-stops/restarts.
+5. **100% Offline Conversational Local Engine (`query.dart` + `local_ai_service.dart`)**
+   - Handles both specific timeline retrieval (`"What happened at my college presentation?"`, `"Was gym cancelled?"`) AND everyday natural questions (`"Where is my location?"`, `"Hi"`, `"Summarize my timeline"`, `"What conflicts do I have?"`) instantaneously offline with zero cloud APIs.
+6. **Evaluation Mode ↔ Production Mode Toggle & 7-Day Trip Case Study**
+   - In **Settings (🛡️)**, evaluators can toggle cleanly between **Evaluation Mode (Synthetic Data + Benchmarks)** and **Production Mode (Real-Time Device Data only — EXIF photos & live captured memories)**.
+   - Includes an incremental **7-Day Goa & Hampi Trip Case Study** (`Day 1 → Day 7` stepper inside the app + audited report in [`benchmarks/results/trip_7day_report.md`](benchmarks/results/trip_7day_report.md)).
 
 ---
 
@@ -95,7 +94,16 @@ flowchart LR
 | 10,000 | 420.1 | 3,091 | 332 |
 | 100,000 | 1,911.8 | 30,973 | 3,068 |
 
-Full raw output: [`benchmarks/results/summary.md`](benchmarks/results/summary.md) and [`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json).
+Full raw output: [`benchmarks/results/summary.md`](benchmarks/results/summary.md), [`benchmarks/results/benchmark_results.json`](benchmarks/results/benchmark_results.json), and 7-day incremental trip audit [`benchmarks/results/trip_7day_report.md`](benchmarks/results/trip_7day_report.md).
+
+### Research & Documentation Pack (`docs/`)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture, SQLite schema, and layer separation invariants
+- [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) — Plain-English algorithm & 3D Memory Helix math walkthrough
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — Engineering decisions & trade-offs (D1–D7)
+- [`docs/AI_DISCLOSURE.md`](docs/AI_DISCLOSURE.md) — Full AI tools, algorithmic local engine, packages, and synthetic dataset disclosure
+- [`docs/VIVA_QA.md`](docs/VIVA_QA.md) — Judge & viva defence Q&As
+- [`docs/PRIVACY.md`](docs/PRIVACY.md) — Zero-`INTERNET` privacy architecture & permission audit
+- [`docs/deck/LifeCache_SNH26.pptx`](docs/deck/LifeCache_SNH26.pptx) & [`assets/demo/memory_helix_tour.mp4`](assets/demo/memory_helix_tour.mp4) — Pitch deck & 52s Android Demo Mode recording
 
 ---
 
