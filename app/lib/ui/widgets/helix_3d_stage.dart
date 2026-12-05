@@ -263,13 +263,16 @@ class _Helix3DPainter extends CustomPainter {
         _ => HelixTokens.conflict,
       };
 
-      // Outer neon halo
+      // Fast GPU-native neon halo (zero MaskFilter.blur raster stalls on emulators)
       canvas.drawCircle(
         n.pos,
-        radius * 2.1,
-        Paint()
-          ..color = color.withValues(alpha: (0.22 * n.scale).clamp(0.08, 0.36))
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        radius * 2.3,
+        Paint()..color = color.withValues(alpha: (0.14 * n.scale).clamp(0.05, 0.22)),
+      );
+      canvas.drawCircle(
+        n.pos,
+        radius * 1.55,
+        Paint()..color = color.withValues(alpha: (0.26 * n.scale).clamp(0.08, 0.38)),
       );
 
       if (n.kind == 1) {
