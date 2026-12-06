@@ -8,14 +8,14 @@ Ready for direct copy-paste into **https://snh.hiringspectov.com/submission/**!
 - **Track:** `App Development`
 - **Problem Statement Code:** `SNH-AD-05`
 - **Problem Statement Title:** `LifeCache — Personal Experience Reconstruction Engine`
-- **Project / App Name:** `Smriti — Your Second Memory (LifeCache Engine 4.0)`
+- **Project / App Name:** `Smriti — Your Second Memory (LifeCache Engine 4.5)`
 - **Tagline:** `Live it once. Recall what really happened.`
 
 ---
 
 ## 2. Project Summary / Abstract (Copy-Paste Box)
 
-**Smriti** (*स्मृति · Living Memory*, powered by **LifeCache Engine 4.0**) is a flagship, 100% on-device Android application that reconstructs fragmented everyday signals across 8 disconnected apps — **Photos, Screenshots, Calendar Instances, Voice Recordings, GPS & Place Names, Documents/PDFs, Shared Messages, and App Activity** — into one living chronological Story and interactive **3D Memory Galaxy**.
+**Smriti** (*स्मृति · Living Memory*, powered by **LifeCache Engine 4.5**) is a flagship, 100% on-device Android application that reconstructs fragmented everyday signals across 8 disconnected apps — **Photos, Screenshots, Calendar Instances, Voice Recordings, GPS & Place Names, Documents/PDFs, Shared Messages, and App Activity** — into one living chronological Story and interactive **3D Memory Galaxy**.
 
 Unlike cloud "AI journaling" apps that upload private memories and hallucinate missing periods as fact, Smriti enforces **radical visual and architectural honesty**:
 1. **Verified Moments vs. Estimated Bridges:** Directly witnessed moments live in local SQLite table `events` (solid emerald cards with explainable Noisy-OR confidence math), while inferred travel/routine gaps live strictly in `inferred_events` (hollow dashed amber bridges hard-capped at `60%` confidence with plain-English distance/speed rationales).
@@ -29,8 +29,8 @@ Unlike cloud "AI journaling" apps that upload private memories and hallucinate m
 
 | Submission Field | Value |
 |---|---|
-| **GitHub Repository URL** | `https://github.com/vrinii824/LifeCache-SNH26` |
-| **Signed Release APK (ARM64)** | `releases/smriti-latest.apk` (also on GitHub repo & Play Store `.aab` ready in `Downloads\Smriti_PlayStore_Assets`) |
+| **GitHub Repository URL** | `https://github.com/vrinii824/Smriti` (APK button in README) |
+| **Signed Release APK (ARM64)** | `releases/smriti-latest.apk` (55.65 MB, signed ARM64; direct download: https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk). Play Store listing is out of scope for this submission. |
 | **Presentation Deck (`.pptx` / `.pdf`)** | `docs/Smriti_SNH26_Presentation.pptx` & `docs/Smriti_SNH26_Presentation.pdf` (exact 6-section SNH'26 format) |
 | **Privacy Policy** | `docs/PRIVACY.md` (+ standalone `PRIVACY_POLICY.html` ready for GitHub Pages / Play Console) |
 | **Demo Video Script (3–5 Min)** | Follow the 5-Minute Jury Demo Flow below! |
@@ -44,7 +44,19 @@ Unlike cloud "AI journaling" apps that upload private memories and hallucinate m
 - **Native Android Bridge (Kotlin):** `MainActivity.kt`, `CalendarUsageHelper.kt`, `MediaShareHelper.kt` over background thread pools (`MethodChannel("com.lifecache/signals")`) supporting all 8 SNH-AD-05 modalities + MediaStore thumbnails + local Geocoder + `ACTION_SEND` share receiver
 - **On-Device Local AI:** Native `llama.cpp` via `llamadart` running Apache-2.0 SmolLM2-360M / Qwen2.5-0.5B / Qwen2.5-1.5B completely offline in Airplane Mode + GGUF header/size validation + deterministic Hallucination Safety Guard
 - **Local Storage & Privacy:** 6-table isolated local SQLite (`evidence`, `events`, `inferred_events`, `graph_edges`, `conflicts`, `overrides`), `android:allowBackup="false"`, `usesCleartextTraffic="false"`, fail-closed Biometric Fingerprint/PIN vault lock, and confirmed `VACUUM` + file wipe
-- **Quality Verification:** **30/30 automated tests passing** (23 core + 7 Flutter UI/accessibility/chaos/no-jargon/hallucination-guard), `0` `flutter analyze` issues, live hardware-verified on **OnePlus 10R 5G (Android 15, 120Hz)** across 3 adversarial audit iterations
+- **Quality Verification:** **32/32 automated tests passing** (23 core + 9 Flutter UI/accessibility/chaos/no-jargon/hallucination-guard/records-management), `0` `flutter analyze` issues, live hardware-verified on **OnePlus 10R 5G (Android 15, 120Hz)** across 3 adversarial audit iterations
+
+---
+
+## 4b. Latest Changes (Engine 4.5)
+
+- **Cinematic launch:** 11.6 s auto-playing 4-act movie intro on first launch (zero Next buttons, Skip pill only); 2.15 s 3D crystal awakening on every later launch; animated **Smriti Locked** screen for the biometric app lock.
+- **Spotlight walkthrough:** dimmed-screen hole-punch coach-mark tour (20 steps, one feature at a time, hands-free Auto mode).
+- **Ask with an active AI Brain:** when Smart/Deep/Genius Mind is loaded, every query (greetings, date, live GPS, photo OCR/labels, zero-match) goes through the on-device model with verified context and a fact-locked retry; it never silently falls back to Instant Brain. The active mind is restored on relaunch.
+- **Background model downloader:** foreground service with live progress notification, Cancel action, GGUF header and size verification.
+- **Real Android signals (8/8):** WhatsApp / File Manager documents (PDF, PPT, DOCX, including files just opened), voice notes (WhatsApp .opus, phone recorder), SMS plus WhatsApp/Telegram messages via MessagingStyle notifications, all major apps activity (UsageEvents, 4 s granularity), photos with on-device ML Kit OCR and labels, Maps-style background location timeline. Needs All files access, Usage access, Notification access, SMS and Allow-all-the-time location (one-tap chips in Vault).
+- **Stability:** fixed a release-build crash (R8 stripping ML Kit) that hit Sync Real Phone and Vault source tiles; every native channel call is now exception-guarded and each sync source is isolated.
+- **Repository:** https://github.com/vrinii824/Smriti with a flagship README and APK download button.
 
 ---
 

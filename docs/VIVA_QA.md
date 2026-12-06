@@ -68,3 +68,27 @@ Likely jury / viva questions with concise, honest answers you can defend directl
 - Expensive `BackdropFilter` blur runs **only** on the single focused center card; particles and `OrbitGraph` sit inside `RepaintBoundary`.
 - We also ship a **Lite visuals** switch in Settings (and an automatic frame-time monitor via `addTimingsCallback` that enables it if frame times stay poor), respect `MediaQuery.disableAnimations`, keep contrast `≥ 4.5:1`, and provide explicit `Semantics` labels ("Direct evidence" / "AI-inferred" / "Conflict") so meaning is never color-only.
 
+
+
+## Engine 4.5 Updates (Latest Build)
+
+**Q: How does Smriti capture documents and voice notes from WhatsApp or the File Manager?**
+A: With the user's "All files access" grant it scans WhatsApp, Downloads, Documents and recorder folders directly (checking the later of last-modified and last-access time, so a file you just opened counts), and also queries MediaStore. Everything stays on the phone.
+
+**Q: How are messages and app activity captured?**
+A: SMS comes from READ_SMS (OTPs and bank alerts filtered out). WhatsApp and Telegram messages come from the opt-in notification listener, which reads MessagingStyle messages. App activity comes from UsageEvents at about 4 second granularity, merged with daily UsageStats. Each source is a separate opt-in.
+
+**Q: Does the AI Brain ever bypass itself?**
+A: No. When Smart, Deep or Genius Mind is active, every query goes through it with verified context (current date and time, live GPS, photo OCR and labels, match status) and a fact-locked second pass. Instant Brain is used only when no model is loaded. The active model is restored on relaunch.
+
+**Q: What happens while a model downloads?**
+A: A foreground service downloads the GGUF file in the background with a progress notification and a Cancel button, then verifies the GGUF header and file size.
+
+**Q: What was the Sync Real Phone crash?**
+A: In release builds R8 stripped ML Kit internals, so photo analysis threw on a native worker thread. Fixed with keep rules, safe ML Kit initialisation, exception-guarded channel calls and isolated sync sources. Verified on OnePlus 10R with no fatal exceptions.
+
+**Q: What is the test status?**
+A: 32/32 tests pass (23 core and 9 Flutter), `flutter analyze` reports 0 issues, and the signed 55.65 MB ARM64 APK is installed on a OnePlus 10R.
+
+**Q: Where is the code?**
+A: https://github.com/vrinii824/Smriti (APK: https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk).
