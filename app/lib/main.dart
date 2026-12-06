@@ -33,8 +33,6 @@ class _LifeCacheAppState extends State<LifeCacheApp> {
     _aiProvider = widget.aiProvider ?? LocalAiProvider();
     _provider.init();
     _aiProvider.refreshInstalled();
-
-    // Auto-enable Lite visuals if frame times stay poor (> 65 ms for 12 frames).
     WidgetsBinding.instance.addTimingsCallback(_onFrameTimings);
   }
 
@@ -42,9 +40,9 @@ class _LifeCacheAppState extends State<LifeCacheApp> {
     if (_provider.liteVisuals) return;
     for (final t in timings) {
       final totalMs = (t.totalSpan as Duration).inMilliseconds;
-      if (totalMs > 65) {
+      if (totalMs > 28) {
         _slowStreak++;
-        if (_slowStreak >= 12) {
+        if (_slowStreak >= 24) {
           _provider.toggleLiteVisuals(true);
           break;
         }
@@ -71,7 +69,7 @@ class _LifeCacheAppState extends State<LifeCacheApp> {
       ],
       child: Consumer<LifeCacheProvider>(
         builder: (_, state, _) => MaterialApp(
-          title: 'LifeCache',
+          title: 'Smriti',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: HelixTheme.dark(),

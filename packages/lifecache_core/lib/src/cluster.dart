@@ -67,8 +67,12 @@ List<Event> clusterObserved(List<Evidence> aligned, EngineConfig cfg) {
         final d = e.geo!.distanceTo(cur.centroid!);
         if (d > cfg.maxStayDistanceM) {
           final next = _nextGeo(obs, i + 1, e.tEnd, cfg);
-          if (next != null && next.geo!.distanceTo(cur.centroid!) <= cfg.maxStayDistanceM) {
-            outlier = true; // single far point; next point is back → GPS glitch
+          final dtSec = e.tStart.difference(cur.items.last.tStart).inSeconds.abs().clamp(60, 1 << 31);
+          final impliedKmh = d / dtSec * 3.6;
+          if ((next != null && next.geo!.distanceTo(cur.centroid!) <= cfg.maxStayDistanceM) ||
+              e.tStart.isBefore(cur.end) ||
+              impliedKmh > cfg.impossibleSpeedKmh) {
+            outlier = true; // single far point inside stay or impossible teleport → GPS glitch
           } else {
             startNew = true;
           }

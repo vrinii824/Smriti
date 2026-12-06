@@ -96,6 +96,10 @@ class Evidence {
   final Provenance provenance;
   final bool synthetic;
 
+  /// Optional local file path or MediaStore asset ID for rendering real media
+  /// (photo thumbnail, recorded `.m4a` voice clip, or imported PDF/document).
+  final String? mediaPath;
+
   const Evidence({
     required this.id,
     required this.type,
@@ -109,12 +113,21 @@ class Evidence {
     required this.source,
     required this.provenance,
     this.synthetic = false,
+    this.mediaPath,
   });
 
   bool get isPlanned => type == SourceType.calendar;
   bool get isMoving => (speedMps ?? 0) > 1.0;
 
-  Evidence copyWith({DateTime? tStart, DateTime? tEnd, Duration? tUncertainty, GeoPoint? geo, bool clearGeo = false}) =>
+  Evidence copyWith({
+    DateTime? tStart,
+    DateTime? tEnd,
+    Duration? tUncertainty,
+    GeoPoint? geo,
+    bool clearGeo = false,
+    String? placeName,
+    String? mediaPath,
+  }) =>
       Evidence(
         id: id,
         type: type,
@@ -123,11 +136,12 @@ class Evidence {
         tUncertainty: tUncertainty ?? this.tUncertainty,
         geo: clearGeo ? null : (geo ?? this.geo),
         speedMps: speedMps,
-        placeName: placeName,
+        placeName: placeName ?? this.placeName,
         text: text,
         source: source,
         provenance: provenance,
         synthetic: synthetic,
+        mediaPath: mediaPath ?? this.mediaPath,
       );
 
   Map<String, dynamic> toJson() => {
@@ -143,6 +157,7 @@ class Evidence {
         'source': source,
         'provenance': provenance.toJson(),
         'synthetic': synthetic,
+        if (mediaPath != null) 'mediaPath': mediaPath,
       };
 
   factory Evidence.fromJson(Map<String, dynamic> j) => Evidence(
@@ -158,6 +173,7 @@ class Evidence {
         source: j['source'] as String,
         provenance: Provenance.fromJson(j['provenance'] as Map<String, dynamic>),
         synthetic: j['synthetic'] as bool? ?? false,
+        mediaPath: j['mediaPath'] as String?,
       );
 }
 

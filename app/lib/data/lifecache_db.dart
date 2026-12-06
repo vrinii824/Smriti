@@ -86,9 +86,15 @@ class LifeCacheDb {
   Future<List<Evidence>> loadEvidence() async {
     final db = await _open();
     final rows = await db.query('evidence');
-    return [
-      for (final r in rows) Evidence.fromJson(jsonDecode(r['json'] as String) as Map<String, dynamic>),
-    ];
+    final out = <Evidence>[];
+    for (final r in rows) {
+      try {
+        out.add(Evidence.fromJson(jsonDecode(r['json'] as String) as Map<String, dynamic>));
+      } catch (_) {
+        // Skip a single malformed JSON row instead of failing the entire vault load.
+      }
+    }
+    return out;
   }
 
   Future<Set<String>> loadOverrides() async {
@@ -132,47 +138,67 @@ class LifeCacheDb {
 
       final batch = txn.batch();
       for (final e in evidence) {
-        batch.insert('evidence', {
-          'id': e.id,
-          'json': jsonEncode(e.toJson()),
-          'synthetic': e.synthetic ? 1 : 0,
-        });
+        batch.insert(
+          'evidence',
+          {
+            'id': e.id,
+            'json': jsonEncode(e.toJson()),
+            'synthetic': e.synthetic ? 1 : 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final ev in result.events) {
-        batch.insert('events', {
-          'id': ev.id,
-          'title': ev.title,
-          'start_iso': ev.start.toIso8601String(),
-          'end_iso': ev.end.toIso8601String(),
-          'confidence': ev.confidence,
-          'cancelled': ev.cancelled ? 1 : 0,
-        });
+        batch.insert(
+          'events',
+          {
+            'id': ev.id,
+            'title': ev.title,
+            'start_iso': ev.start.toIso8601String(),
+            'end_iso': ev.end.toIso8601String(),
+            'confidence': ev.confidence,
+            'cancelled': ev.cancelled ? 1 : 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final inf in result.inferred) {
-        batch.insert('inferred_events', {
-          'id': inf.id,
-          'kind': inf.kind.name,
-          'title': inf.title,
-          'start_iso': inf.start.toIso8601String(),
-          'end_iso': inf.end.toIso8601String(),
-          'confidence': inf.confidence,
-          'rationale': inf.rationale,
-        });
+        batch.insert(
+          'inferred_events',
+          {
+            'id': inf.id,
+            'kind': inf.kind.name,
+            'title': inf.title,
+            'start_iso': inf.start.toIso8601String(),
+            'end_iso': inf.end.toIso8601String(),
+            'confidence': inf.confidence,
+            'rationale': inf.rationale,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final edge in result.graph.edges) {
-        batch.insert('graph_edges', {
-          'from_id': edge.from,
-          'to_id': edge.to,
-          'kind': edge.kind.name,
-        });
+        batch.insert(
+          'graph_edges',
+          {
+            'from_id': edge.from,
+            'to_id': edge.to,
+            'kind': edge.kind.name,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       for (final c in result.conflicts) {
-        batch.insert('conflicts', {
-          'id': c.id,
-          'kind': c.kind.name,
-          'description': c.description,
-          'resolution': c.resolution,
-        });
+        batch.insert(
+          'conflicts',
+          {
+            'id': c.id,
+            'kind': c.kind.name,
+            'description': c.description,
+            'resolution': c.resolution,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
       }
       await batch.commit(noResult: true);
     });
@@ -198,5 +224,7 @@ class LifeCacheDb {
         await txn.delete(t);
       }
     });
+    // Reclaim free pages so zero deleted memory plaintext lingers in SQLite pages on disk.
+    await db.execute('VACUUM');
   }
 }

@@ -10,6 +10,7 @@ export 'src/graph.dart';
 export 'src/infer.dart';
 export 'src/metrics.dart';
 export 'src/models.dart';
+export 'src/presentation_case.dart';
 export 'src/query.dart';
 export 'src/synth.dart';
 export 'src/trip_case.dart';

@@ -27,10 +27,16 @@ const Map<SourceType, double> sourcePriors = {
 /// Bonus prior for a photo that also carries GPS.
 const double geotaggedPhotoPrior = 0.90;
 
-double _prior(Evidence e) =>
-    (e.type == SourceType.photo && e.geo != null) ? geotaggedPhotoPrior : sourcePriors[e.type]!;
+double _prior(Evidence e, Set<String> glitchedGeoIds) =>
+    (e.type == SourceType.photo && e.geo != null && !glitchedGeoIds.contains(e.id))
+        ? geotaggedPhotoPrior
+        : sourcePriors[e.type]!;
 
-void scoreEvent(Event ev, {bool userConfirmed = false}) {
+void scoreEvent(
+  Event ev, {
+  bool userConfirmed = false,
+  Set<String> glitchedGeoIds = const {},
+}) {
   ev.reasons.clear();
   if (userConfirmed) {
     ev.confidence = 0.95;
@@ -40,15 +46,23 @@ void scoreEvent(Event ev, {bool userConfirmed = false}) {
 
   // Best prior per source type (independent sources only).
   final best = <SourceType, double>{};
+  final excludedPhoto = <SourceType>{};
   for (final e in ev.evidence) {
-    final p = _prior(e);
+    final p = _prior(e, glitchedGeoIds);
     if (p > (best[e.type] ?? 0)) best[e.type] = p;
+    if (e.type == SourceType.photo && glitchedGeoIds.contains(e.id)) {
+      excludedPhoto.add(SourceType.photo);
+    }
   }
   var miss = 1.0;
   final types = best.keys.toList()..sort((a, b) => a.index - b.index);
   for (final t in types) {
     miss *= (1 - best[t]!);
-    final label = t == SourceType.calendar ? 'calendar entry (planned, not proof)' : _label(t, best[t]!);
+    final label = t == SourceType.calendar
+        ? 'calendar entry (planned, not proof)'
+        : (t == SourceType.photo && excludedPhoto.contains(t) && best[t]! < geotaggedPhotoPrior
+            ? 'photo (glitched GPS excluded)'
+            : _label(t, best[t]!));
     ev.reasons.add(ConfidenceReason(label, '+${best[t]!.toStringAsFixed(2)}'));
   }
   var c = 1 - miss;

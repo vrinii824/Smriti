@@ -20,7 +20,37 @@ import 'dart:math' as math;
 import 'models.dart';
 import 'util.dart';
 
-const _cancelWords = ['cancel', 'cancelled', 'canceled', 'skip', 'skipping', 'not going', 'called off', 'won\'t make it'];
+const _cancelWords = [
+  'cancel',
+  'cancelled',
+  'canceled',
+  'skip',
+  'skipping',
+  'not going',
+  'called off',
+  'won\'t make it',
+  'nahi ja',
+  'nahi gaya',
+  'chhod diya',
+];
+
+bool _isCancelText(String lower) {
+  if (lower.contains('don\'t cancel') || lower.contains('dont cancel') || lower.contains('not cancelled')) {
+    return false;
+  }
+  return _cancelWords.any((w) => RegExp(r'(?:^|\b)' + RegExp.escape(w) + r'(?:\b|$)').hasMatch(lower));
+}
+
+String _friendlySignalType(SourceType t) => switch (t) {
+      SourceType.photo => 'camera photo',
+      SourceType.screenshot => 'screenshot',
+      SourceType.calendar => 'calendar plan',
+      SourceType.message => 'message',
+      SourceType.appActivity => 'app session',
+      SourceType.location => 'location pin',
+      SourceType.voiceNote => 'voice note',
+      SourceType.document => 'document',
+    };
 
 class ContradictionOutput {
   final List<Event> events;
@@ -64,6 +94,37 @@ ContradictionOutput attachCalendarAndDetect(
   for (final cal in calendar) {
     final calTokens = _tokensOfEvidence(cal);
 
+    // --- Check overlapping observed stays first (Observed > Claimed > Planned) ---
+    final winStart = cal.tStart.subtract(cfg.calendarAttachTolerance);
+    final winEnd = cal.tEnd.add(cfg.calendarAttachTolerance);
+    final searchStart = cal.tStart.subtract(cfg.timeShiftSearch);
+    final searchEnd = cal.tEnd.add(cfg.timeShiftSearch);
+    final nearbyStays = <Event>[];
+    final evFrom = _lowerBound(stayEvents, searchStart.subtract(const Duration(hours: 4)), (ev) => ev.start);
+    for (var ei = evFrom; ei < stayEvents.length; ei++) {
+      final ev = stayEvents[ei];
+      if (ev.start.isAfter(searchEnd)) break;
+      if (ev.end.isAfter(searchStart)) nearbyStays.add(ev);
+    }
+
+    final overlapping = nearbyStays
+        .where((ev) => _overlap(ev.start, ev.end, winStart, winEnd) > Duration.zero)
+        .toList()
+      ..sort((a, b) => _overlap(b.start, b.end, winStart, winEnd).compareTo(_overlap(a.start, a.end, winStart, winEnd)));
+
+    final matchingOverlap = overlapping.where((ev) {
+      if (cal.placeName != null &&
+          ev.placeName != null &&
+          tokenize(cal.placeName!).toSet().intersection(tokenize(ev.placeName!).toSet()).isEmpty) {
+        return false; // physically at a different place -> not attending this calendar event
+      }
+      return _matchScore(ev, cal, calTokens) > 0;
+    }).toList();
+    if (matchingOverlap.isNotEmpty) {
+      matchingOverlap.first.evidence.add(cal);
+      continue;
+    }
+
     // --- Detector 1: cancellation message (binary-searched 18h window) ----
     Evidence? cancelMsg;
     final msgFrom = _lowerBound(messages, cal.tStart.subtract(const Duration(hours: 18)), (m) => m.tStart);
@@ -71,8 +132,7 @@ ContradictionOutput attachCalendarAndDetect(
       final m = messages[mi];
       if (m.tStart.isAfter(cal.tEnd)) break;
       final lower = m.text.toLowerCase();
-      final hasCancel = _cancelWords.any(lower.contains);
-      if (hasCancel && tokenize(m.text).toSet().intersection(calTokens).isNotEmpty) {
+      if (_isCancelText(lower) && tokenize(m.text).toSet().intersection(calTokens).isNotEmpty) {
         cancelMsg = m;
         break;
       }
@@ -94,37 +154,13 @@ ContradictionOutput attachCalendarAndDetect(
         id: id,
         kind: ConflictKind.cancelled,
         evidenceIds: [cal.id, cancelMsg.id],
-        description: 'Calendar plans "${cal.text}" but a message says "${cancelMsg.text}".',
-        policyApplied: 'Claimed (message) beats planned (calendar).',
+        description: 'Calendar planned "${cal.text}", but your message said "${cancelMsg.text}".',
+        policyApplied: 'Message beats outdated calendar plan.',
         resolution: overridden
             ? 'You confirmed it happened anyway.'
-            : 'Marked as CANCELLED — kept on the timeline as a struck-through plan.',
+            : 'Marked as skipped — kept struck-through so your timeline stays honest.',
         userOverride: overridden ? 'It happened anyway' : null,
       ));
-      continue;
-    }
-
-    // --- Attach to an overlapping event with matching keywords -------------
-    final winStart = cal.tStart.subtract(cfg.calendarAttachTolerance);
-    final winEnd = cal.tEnd.add(cfg.calendarAttachTolerance);
-    final searchStart = cal.tStart.subtract(cfg.timeShiftSearch);
-    final searchEnd = cal.tEnd.add(cfg.timeShiftSearch);
-    final nearbyStays = <Event>[];
-    final evFrom = _lowerBound(stayEvents, searchStart.subtract(const Duration(hours: 4)), (ev) => ev.start);
-    for (var ei = evFrom; ei < stayEvents.length; ei++) {
-      final ev = stayEvents[ei];
-      if (ev.start.isAfter(searchEnd)) break;
-      if (ev.end.isAfter(searchStart)) nearbyStays.add(ev);
-    }
-
-    final overlapping = nearbyStays
-        .where((ev) => _overlap(ev.start, ev.end, winStart, winEnd) > Duration.zero)
-        .toList()
-      ..sort((a, b) => _overlap(b.start, b.end, winStart, winEnd).compareTo(_overlap(a.start, a.end, winStart, winEnd)));
-
-    final matchingOverlap = overlapping.where((ev) => _matchScore(ev, cal, calTokens) > 0).toList();
-    if (matchingOverlap.isNotEmpty) {
-      matchingOverlap.first.evidence.add(cal);
       continue;
     }
 
@@ -206,28 +242,65 @@ ContradictionOutput attachCalendarAndDetect(
     final dtSec = q.tStart.difference(p.tStart).inSeconds.abs().clamp(60, 1 << 31);
     final kmh = p.geo!.distanceTo(q.geo!) / dtSec * 3.6;
     if (kmh <= cfg.impossibleSpeedKmh) continue;
-    // Blame the item that is farther from its own event's centroid.
+    // Blame the item that is farther from its own event's centroid; tie-break by
+    // missing placeName, fewer corroborating signals, and non-GPS photo tag.
     double off(Evidence e) {
       final c = evOf[e.id]?.place;
       return c == null ? 0 : e.geo!.distanceTo(c);
     }
 
-    final culprit = off(p) >= off(q) ? p : q;
+    final offP = off(p), offQ = off(q);
+    final Evidence culprit;
+    if ((offP - offQ).abs() > 1.0) {
+      culprit = offP > offQ ? p : q;
+    } else if (p.placeName == null && q.placeName != null) {
+      culprit = p;
+    } else if (q.placeName == null && p.placeName != null) {
+      culprit = q;
+    } else if (p.type != SourceType.location && q.type == SourceType.location) {
+      culprit = p;
+    } else if (q.type != SourceType.location && p.type == SourceType.location) {
+      culprit = q;
+    } else {
+      final cntP = evOf[p.id]?.evidence.length ?? 0;
+      final cntQ = evOf[q.id]?.evidence.length ?? 0;
+      culprit = cntQ <= cntP ? q : p;
+    }
     if (!flagged.add(culprit.id)) continue;
     final other = identical(culprit, p) ? q : p;
+    final distKm = (p.geo!.distanceTo(q.geo!) / 1000.0).round();
+    final dtMin = math.max(1, (dtSec / 60.0).round());
+    final nearPlace = other.placeName ?? evOf[other.id]?.placeName ?? 'your verified stay';
     final id = stableId('cf', ['impossibleLocation', culprit.id]);
     final overridden = overrides.contains(id);
+    if (overridden) {
+      // User confirmed the remote GPS tag is genuine: split it out of the absorbed stay!
+      final hostEv = evOf[culprit.id];
+      if (hostEv != null && hostEv.evidence.length > 1) {
+        hostEv.evidence.removeWhere((e) => e.id == culprit.id);
+        final splitEv = Event(
+          id: stableId('ev', ['override-loc', culprit.id]),
+          kind: EventKind.stay,
+          start: culprit.tStart,
+          end: culprit.tEnd,
+          place: culprit.geo,
+          placeName: culprit.placeName ?? 'Confirmed Remote Spot',
+          evidence: [culprit],
+        );
+        events.add(splitEv);
+        evOf[culprit.id] = splitEv;
+      }
+    }
     conflicts.add(Conflict(
       id: id,
       kind: ConflictKind.impossibleLocation,
       evidenceIds: [culprit.id, other.id],
-      description: 'Location of ${culprit.type.name} ${culprit.geo} implies ${kmh.round()} km/h '
-          'from the neighbouring fix — you cannot be in both places.',
-      policyApplied: 'Majority of nearby location fixes beats a single geotag.',
+      description: 'A ${_friendlySignalType(culprit.type)} GPS tag jumped ~$distKm km away from $nearPlace in $dtMin min (${kmh.round()} km/h) — physically impossible.',
+      policyApplied: 'Nearby verified stay beats an isolated GPS jump.',
       resolution: overridden
-          ? 'You marked this geotag as correct.'
-          : 'This geotag is ignored for place estimation; the item stays in the event by time.',
-      userOverride: overridden ? 'Geotag is correct' : null,
+          ? 'You confirmed this location tag is genuine.'
+          : 'Ignored the glitched GPS tag while keeping your moment intact by time.',
+      userOverride: overridden ? 'Location is genuine' : null,
     ));
   }
 

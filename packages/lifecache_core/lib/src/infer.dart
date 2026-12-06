@@ -34,6 +34,8 @@ List<InferredEvent> _inferTravel(List<Event> real, EngineConfig cfg) {
     if (d < cfg.minTravelDistanceM) continue;
     final kmh = d / gap.inSeconds * 3.6;
     if (kmh > cfg.impossibleSpeedKmh) continue; // that's a contradiction, not travel
+    // Reject implausibly slow multi-hour gaps (e.g. 2 km over 3+ hours is an unlogged afternoon, not continuous walking)
+    if (kmh < 2.0 && gap > const Duration(minutes: 90)) continue;
     final plausibility = (kmh <= 60 ? 1.0 : 0.6) * (gap <= const Duration(minutes: 90) ? 1.0 : 0.7);
     final from = a.placeName ?? 'previous place';
     final to = b.placeName ?? 'next place';

@@ -3,17 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
+import '../core/evaluator_mode.dart';
 import '../state/lifecache_provider.dart';
-import '../theme/app_theme.dart';
 import '../ui/theme/tokens.dart';
 import '../ui/widgets/depth_card.dart';
 import '../ui/widgets/fractured_card.dart';
-import '../widgets/layer_badge.dart';
+import '../ui/widgets/media_thumb.dart';
 
-/// Shows full explainability for one DIRECT EVIDENCE event:
-///  * Confidence score + every [ConfidenceReason] factor
-///  * Tap-through source provenance for every backing [Evidence] item
-///  * Any EXIF/clock alignment notes and related conflicts
+/// Moment Proof Detail screen — displays real photos, playable voice memos,
+/// animated explainable proof breakdown, related Reality Checks, and source items.
 class EventDetailScreen extends StatelessWidget {
   final String eventId;
   const EventDetailScreen({super.key, required this.eventId});
@@ -23,37 +21,46 @@ class EventDetailScreen extends StatelessWidget {
     final state = context.watch<LifeCacheProvider>();
     final res = state.result;
     final ev = res?.events.where((e) => e.id == eventId).firstOrNull;
+    final cs = Theme.of(context).colorScheme;
+
     if (res == null || ev == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Event Detail')),
-        body: const Center(child: Text('Event not found.')),
+        appBar: AppBar(title: const Text('Moment Proof')),
+        body: const Center(child: Text('Moment not found.')),
       );
     }
 
     final offset = state.config.utcOffset;
     final evIds = ev.evidence.map((e) => e.id).toSet();
-    final relatedConflicts = res.conflicts.where((c) => c.evidenceIds.any(evIds.contains)).toList();
+    final relatedConflicts = res.conflicts.where((c) {
+      final targetIds = c.kind == ConflictKind.cancelled ? [c.evidenceIds.first] : c.evidenceIds;
+      return targetIds.any(evIds.contains);
+    }).toList();
     final notesByEv = {for (final n in res.alignmentNotes) n.evidenceId: n.note};
+    final voiceItem = ev.evidence.where((e) => e.type == SourceType.voiceNote && e.mediaPath != null).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Event Evidence & Confidence'),
+        title: const Text('Moment Proof'),
         actions: [
+          const Padding(
+            padding: EdgeInsets.only(right: 4),
+            child: SmritiEvalBadge(topic: SmritiEvalTopic.confidenceMath),
+          ),
           IconButton(
-            tooltip: 'Copy Evidence Proof Card',
+            tooltip: 'Copy Proof Summary',
             icon: const Icon(Icons.copy_all_rounded),
             onPressed: () async {
               final buf = StringBuffer()
-                ..writeln('[DIRECT EVIDENCE] ${ev.title}')
+                ..writeln('✓ ${ev.title}')
                 ..writeln('Time: ${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}')
-                ..writeln('Place: ${ev.placeName ?? 'Unknown'}${ev.place != null ? ' ${ev.place}' : ''}')
-                ..writeln('Confidence: ${(ev.confidence * 100).round()}%')
-                ..writeln('Reasons: ${ev.reasons.map((r) => '${r.effect} ${r.label}').join('; ')}')
-                ..writeln('Sources (${ev.evidence.length}): ${ev.evidence.map((e) => '${e.type.name}@${e.provenance.origin}').join(', ')}');
+                ..writeln('Place: ${ev.placeName ?? 'Recorded on-device'}')
+                ..writeln('Verified Proof: ${(ev.confidence * 100).round()}%')
+                ..writeln('Signals (${ev.evidence.length}): ${ev.evidence.map((e) => e.text).where((t) => t.isNotEmpty).join(' · ')}');
               await Clipboard.setData(ClipboardData(text: buf.toString()));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Evidence proof card copied to clipboard.')),
+                  const SnackBar(content: Text('Moment proof copied to clipboard.')),
                 );
               }
             },
@@ -61,48 +68,63 @@ class EventDetailScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           DepthCard(
             confidence: ev.confidence,
             cancelled: ev.cancelled,
             liteMode: state.liteVisuals,
-            semanticsLabel: 'Direct evidence event: ${ev.title}',
+            semanticsLabel: 'Verified moment: ${ev.title}',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                Row(
                   children: [
-                    LayerBadge.evidence(),
-                    if (ev.cancelled) LayerBadge.conflict(),
+                    Icon(
+                      ev.cancelled ? Icons.event_busy_rounded : Icons.verified_rounded,
+                      size: 16,
+                      color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidenceGlow,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      ev.cancelled
+                          ? 'SKIPPED PLAN'
+                          : (ev.confidence < 0.75 ? 'SINGLE-SIGNAL MOMENT' : 'VERIFIED MOMENT'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                        color: ev.cancelled
+                            ? HelixTokens.conflict
+                            : (ev.confidence < 0.75 ? HelixTokens.accent : HelixTokens.evidence),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Text(
                   ev.title,
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: cs.onSurface),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '${hhmm(ev.start.add(offset))} – ${hhmm(ev.end.add(offset))}'
                   '${ev.placeName != null ? '  ·  ${ev.placeName}' : ''}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13.5),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
-                if (ev.place != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Centroid GPS: ${ev.place}',
-                    style: const TextStyle(fontSize: 12, color: HelixTokens.accent, fontFamily: 'monospace'),
+                EvidencePhotoStrip(photoItems: ev.evidence),
+                if (voiceItem != null && voiceItem.mediaPath != null)
+                  VoiceNotePlayBar(
+                    label: voiceItem.text,
+                    isPlaying: state.playingVoicePath == voiceItem.mediaPath,
+                    onToggle: () => state.togglePlayVoice(voiceItem.mediaPath!),
                   ),
-                ],
               ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // Animated Confidence Breakdown
+          // Animated Proof Confidence Breakdown
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -111,8 +133,11 @@ class EventDetailScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text('Why This Confidence?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      Expanded(
+                        child: Text(
+                          'Why Smriti Trusts This',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: cs.onSurface),
+                        ),
                       ),
                       TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: ev.confidence * 100),
@@ -120,7 +145,11 @@ class EventDetailScreen extends StatelessWidget {
                         curve: HelixTokens.easeOut,
                         builder: (_, val, _) => Text(
                           '${val.round()}%',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: HelixTokens.evidenceGlow),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidence,
+                          ),
                         ),
                       ),
                     ],
@@ -135,8 +164,8 @@ class EventDetailScreen extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: val,
                         minHeight: 10,
-                        backgroundColor: HelixTokens.bgVoid,
-                        color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidenceGlow,
+                        backgroundColor: cs.surfaceContainerHighest,
+                        color: ev.cancelled ? HelixTokens.conflict : HelixTokens.evidence,
                       ),
                     ),
                   ),
@@ -157,15 +186,16 @@ class EventDetailScreen extends StatelessWidget {
                               r.effect,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11.5,
                                 color: HelixTokens.accent,
                               ),
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Expanded(child: Text(r.label, style: const TextStyle(fontSize: 13))),
+                          Expanded(
+                            child: Text(r.label, style: TextStyle(fontSize: 13, color: cs.onSurface)),
+                          ),
                         ],
                       ),
                     ),
@@ -176,63 +206,103 @@ class EventDetailScreen extends StatelessWidget {
 
           if (relatedConflicts.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('Related Conflicts', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            Text('Reality Check', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cs.onSurface)),
             const SizedBox(height: 8),
             for (final c in relatedConflicts)
-              FracturedCard(
-                overridden: c.userOverride != null,
-                liteMode: state.liteVisuals,
-                semanticsLabel: 'Conflict: ${c.description}',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.description, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                    const SizedBox(height: 4),
-                    Text('Policy: ${c.policyApplied}', style: const TextStyle(fontSize: 12, color: HelixTokens.textSecondary)),
-                    Text('Resolution: ${c.resolution}', style: const TextStyle(fontSize: 12, color: HelixTokens.textPrimary)),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => state.toggleConflictOverride(c.id),
-                      icon: Icon(c.userOverride == null ? Icons.edit_rounded : Icons.undo_rounded, size: 16),
-                      label: Text(c.userOverride == null ? 'Override Policy' : 'Revert Override'),
+              Builder(
+                builder: (ctx) {
+                  final acknowledged = state.acknowledgedConflicts.contains(c.id);
+                  final overridden = c.userOverride != null;
+                  final resolved = overridden || acknowledged;
+                  final (confirmLabel, overrideLabel) = switch (c.kind) {
+                    ConflictKind.cancelled => ('✓ Yes, Skipped', 'Actually Went'),
+                    ConflictKind.impossibleLocation => ('✓ Ignore Glitch', 'Keep Place'),
+                    ConflictKind.timeShift => ('✓ Keep Actual', 'Use Planned'),
+                  };
+                  return FracturedCard(
+                    overridden: resolved,
+                    liteMode: state.liteVisuals,
+                    semanticsLabel: 'Reality Check: ${c.description}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.description, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: cs.onSurface)),
+                        const SizedBox(height: 4),
+                        Text(c.resolution, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 10),
+                        if (overridden)
+                          OutlinedButton.icon(
+                            onPressed: () => state.toggleConflictOverride(c.id),
+                            icon: const Icon(Icons.undo_rounded, size: 16),
+                            label: const Text('Revert to Auto'),
+                          )
+                        else if (acknowledged)
+                          OutlinedButton.icon(
+                            onPressed: () => state.toggleConflictOverride(c.id),
+                            icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                            label: Text('Change ($overrideLabel)'),
+                          )
+                        else
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.tonal(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 38),
+                                    backgroundColor: HelixTokens.evidence.withValues(alpha: 0.16),
+                                    foregroundColor: HelixTokens.evidence,
+                                  ),
+                                  onPressed: () => state.acknowledgeConflict(c.id),
+                                  child: Text(confirmLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                                  onPressed: () => state.toggleConflictOverride(c.id),
+                                  child: Text(overrideLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
           ],
 
           const SizedBox(height: 14),
           Text(
-            'Backing Direct Evidence (${ev.evidence.length})',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            'Moments Combined Here (${ev.evidence.length})',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cs.onSurface),
           ),
           const SizedBox(height: 8),
           for (final item in ev.evidence) ...[
             Card(
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  child: Icon(_iconFor(item.type), color: AppTheme.primary, size: 20),
+                  backgroundColor: HelixTokens.accent.withValues(alpha: 0.14),
+                  child: Icon(_iconFor(item.type), color: HelixTokens.accent, size: 20),
                 ),
                 title: Text(
-                  item.text.isEmpty ? '${item.type.name} fix' : item.text,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  item.text.isEmpty ? _friendlyType(item.type) : item.text,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.8, color: cs.onSurface),
                 ),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 2),
                     Text(
-                      '${hhmm(item.tStart.add(offset))} · ${item.provenance.origin} (${item.provenance.ref})'
-                      '${item.synthetic ? ' · SYNTHETIC' : ' · REAL'}',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      '${hhmm(item.tStart.add(offset))} · ${_friendlyType(item.type)}'
+                      '${item.placeName != null ? ' · ${item.placeName}' : ''}',
+                      style: TextStyle(fontSize: 11.8, color: cs.onSurfaceVariant),
                     ),
-                    if (item.geo != null)
-                      Text('GPS: ${item.geo}', style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
                     if (notesByEv.containsKey(item.id))
                       Text(
-                        'Clock audit: ${notesByEv[item.id]}',
-                        style: const TextStyle(fontSize: 11, color: AppTheme.inferredColor),
+                        'Time adjusted automatically: ${notesByEv[item.id]}',
+                        style: const TextStyle(fontSize: 11, color: HelixTokens.inferred),
                       ),
                   ],
                 ),
@@ -245,14 +315,25 @@ class EventDetailScreen extends StatelessWidget {
     );
   }
 
+  String _friendlyType(SourceType t) => switch (t) {
+        SourceType.photo => 'Camera Photo',
+        SourceType.screenshot => 'Screenshot',
+        SourceType.calendar => 'Calendar Plan',
+        SourceType.message => 'Message / Note',
+        SourceType.location => 'Location Signal',
+        SourceType.voiceNote => 'Voice Memory',
+        SourceType.appActivity => 'App Activity',
+        SourceType.document => 'Document / File',
+      };
+
   IconData _iconFor(SourceType t) => switch (t) {
-        SourceType.photo => Icons.photo_camera_outlined,
+        SourceType.photo => Icons.photo_camera_rounded,
         SourceType.screenshot => Icons.screenshot_rounded,
-        SourceType.calendar => Icons.event_outlined,
-        SourceType.message => Icons.chat_bubble_outline_rounded,
-        SourceType.location => Icons.my_location_rounded,
-        SourceType.voiceNote => Icons.mic_none_rounded,
+        SourceType.calendar => Icons.event_rounded,
+        SourceType.message => Icons.chat_bubble_rounded,
+        SourceType.location => Icons.place_rounded,
+        SourceType.voiceNote => Icons.mic_rounded,
         SourceType.appActivity => Icons.apps_rounded,
-        SourceType.document => Icons.description_outlined,
+        SourceType.document => Icons.description_rounded,
       };
 }

@@ -39,7 +39,8 @@ const _stop = {
   'a', 'an', 'the', 'at', 'in', 'on', 'of', 'to', 'for', 'and', 'or', 'is', 'was', 'what',
   'happened', 'my', 'me', 'i', 'did', 'do', 'with', 'from', 'it', 'this', 'that', 'be', 'when',
   'where', 'how', 'show', 'tell', 'about', 'during', 'today', 'yesterday', 'just', 'are', 'we',
-  'you', 'has', 'have', 'had', 'so', 'up', 'out', 'all', 'by', 'photo', 'screenshot', 'pm', 'am',
+  'you', 'has', 'have', 'had', 'so', 'up', 'out', 'all', 'by', 'pm', 'am',
+  'hua', 'kya', 'ko', 'ka', 'ki', 'hai', 'tha', 'thi', 'mera', 'meri', 'mein', 'pe',
 };
 
 /// Lowercase word tokens, stop-words removed, very light stemming.
