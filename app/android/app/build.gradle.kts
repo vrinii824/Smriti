@@ -42,6 +42,12 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            keepDebugSymbols += listOf("**/*.so")
+        }
+    }
+
     buildTypes {
         release {
             ndk {
