@@ -7,6 +7,8 @@ import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import java.io.File
 
 class MediaShareHelper(private val context: Context) {
@@ -75,11 +77,15 @@ class MediaShareHelper(private val context: Context) {
     @Synchronized
     fun playVoiceNote(path: String, onDone: () -> Unit): Boolean {
         stopPlayback()
-        val f = File(path)
-        if (!f.exists()) return false
         val mp = MediaPlayer()
         return try {
-            mp.setDataSource(path)
+            if (path.startsWith("content://")) {
+                mp.setDataSource(context, Uri.parse(path))
+            } else {
+                val f = File(path)
+                if (!f.exists()) return false
+                mp.setDataSource(path)
+            }
             mp.setOnCompletionListener {
                 stopPlayback()
                 onDone()
@@ -170,6 +176,67 @@ class MediaShareHelper(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
+    }
+
+    fun sharePngBytes(pngBytes: ByteArray, title: String, caption: String): Boolean {
+        return runCatching {
+            val dir = File(context.cacheDir, "smriti_shares").apply { mkdirs() }
+            // Keep cache tidy — remove older share cards
+            dir.listFiles()?.forEach { old -> runCatching { old.delete() } }
+            val outFile = File(dir, "smriti_story_${System.currentTimeMillis()}.png")
+            outFile.writeBytes(pngBytes)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(shareIntent, title).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Opens an attached or MediaStore document (PDF, PPT, DOCX, text, etc.) in the user's chosen Android viewer. */
+    fun openDocument(path: String): Boolean {
+        return runCatching {
+            val uri: Uri
+            val mime: String
+            if (path.startsWith("content://")) {
+                uri = Uri.parse(path)
+                mime = context.contentResolver.getType(uri) ?: "*/*"
+            } else {
+                val f = File(path)
+                if (!f.exists()) return false
+                val ext = f.extension.lowercase()
+                mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+                uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
+            }
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val chooser = Intent.createChooser(viewIntent, "Open Document With").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun readUriText(uri: Uri, maxBytes: Int = 2 * 1024 * 1024): String? {
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { ins ->
+                val bytes = ins.readBytes()
+                if (bytes.size > maxBytes) return null
+                String(bytes, Charsets.UTF_8)
+            }
+        }.getOrNull()
     }
 
     fun release() {

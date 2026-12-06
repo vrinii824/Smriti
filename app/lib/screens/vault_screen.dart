@@ -7,7 +7,10 @@ import '../core/evaluator_mode.dart';
 import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
+import '../ui/widgets/spotlight_anchors.dart';
+import 'daily_recap_screen.dart';
 import 'models_screen.dart';
+import 'records_manager_screen.dart';
 import 'walkthrough_guide_sheet.dart';
 
 /// Tab 4 · VAULT — Zero-Cloud Privacy Banner, Zero-Jargon Offline Mind Hub,
@@ -97,6 +100,7 @@ class VaultScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               SizedBox(
+                key: SpotlightAnchors.vaultSyncBtn,
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: state.loading
@@ -171,6 +175,7 @@ class VaultScreen extends StatelessWidget {
 
         // Prominent Offline Minds Hub Card (Zero Jargon!)
         InkWell(
+          key: SpotlightAnchors.vaultMindsCard,
           borderRadius: BorderRadius.circular(20),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelsScreen())),
           child: Container(
@@ -245,6 +250,67 @@ class VaultScreen extends StatelessWidget {
 
         const SizedBox(height: 18),
 
+        // 1-Tap Android System Access Strip (unlocks WhatsApp Docs/Voice, All Major Apps & Live Chats!)
+        if (!state.permStatus.allFiles || !state.permStatus.usage || !state.permStatus.notifications) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: HelixTokens.accent.withValues(alpha: isDark ? 0.11 : 0.07),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: HelixTokens.accent.withValues(alpha: 0.36)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Unlock Automatic Phone Capture',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: cs.onSurface),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Grant these Android permissions once so opened WhatsApp/File Manager docs, voice notes, chats & all major apps record automatically:',
+                  style: TextStyle(fontSize: 11.2, height: 1.32, color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (!state.permStatus.allFiles)
+                      ActionChip(
+                        avatar: const Icon(Icons.folder_open_rounded, size: 15, color: HelixTokens.accent),
+                        label: const Text('All Files (Docs & Voice)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        onPressed: () async {
+                          await state.openAllFilesAccessSettings();
+                          if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                        },
+                      ),
+                    if (!state.permStatus.usage)
+                      ActionChip(
+                        avatar: const Icon(Icons.apps_rounded, size: 15, color: HelixTokens.evidenceGlow),
+                        label: const Text('Usage Access (All Apps)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        onPressed: () async {
+                          await state.importAppUsageSessions();
+                          if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                        },
+                      ),
+                    if (!state.permStatus.notifications)
+                      ActionChip(
+                        avatar: const Icon(Icons.chat_rounded, size: 15, color: HelixTokens.accentIndigo),
+                        label: const Text('Live WhatsApp & Chats', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        onPressed: () async {
+                          await state.enableOrSyncLiveMessages();
+                          if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
         // 8-Signal Control Grid (All 8 SNH-AD-05 Modalities!)
         Row(
           children: [
@@ -304,7 +370,10 @@ class VaultScreen extends StatelessWidget {
               title: 'Voice Notes',
               count: state.countByType(SourceType.voiceNote),
               accent: HelixTokens.conflict,
-              onTap: () => showMsg('Use the "+ Drop Memory" button on Story to record a live voice memory!'),
+              onTap: () async {
+                await state.syncRecentVoiceNotes();
+                if (state.statusMessage != null) await showMsg(state.statusMessage!);
+              },
             ),
             _SignalTile(
               icon: Icons.place_rounded,
@@ -322,20 +391,23 @@ class VaultScreen extends StatelessWidget {
               count: state.countByType(SourceType.document),
               accent: const Color(0xFF0EA5E9),
               onTap: () async {
-                await state.attachDocumentFromPhone();
+                await state.syncRecentDocuments();
                 if (state.statusMessage != null) await showMsg(state.statusMessage!);
               },
             ),
             _SignalTile(
               icon: Icons.chat_bubble_rounded,
-              title: 'Chats & Shares',
+              title: state.permStatus.notifications ? 'Messages ✓' : 'Messages (Setup)',
               count: state.countByType(SourceType.message),
               accent: const Color(0xFF8B5CF6),
-              onTap: () => showMsg('Tip: Tap Share in WhatsApp, Chrome, or Gallery → choose Smriti!'),
+              onTap: () async {
+                await state.enableOrSyncLiveMessages();
+                if (state.statusMessage != null) await showMsg(state.statusMessage!);
+              },
             ),
             _SignalTile(
               icon: Icons.apps_rounded,
-              title: 'App Activity',
+              title: state.permStatus.usage ? 'App Activity ✓' : 'App Activity',
               count: state.countByType(SourceType.appActivity),
               accent: const Color(0xFF14B8A6),
               onTap: () async {
@@ -365,9 +437,105 @@ class VaultScreen extends StatelessWidget {
         Card(
           child: Column(
             children: [
+              // Opt-In Background Capture + Persistent Notification Transparency Control Deck
+              ListTile(
+                key: SpotlightAnchors.vaultCaptureCard,
+                leading: Icon(
+                  state.captureState.anyCaptureEnabled && !state.captureState.paused
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_paused_rounded,
+                  color: state.captureState.anyCaptureEnabled && !state.captureState.paused
+                      ? HelixTokens.evidenceGlow
+                      : HelixTokens.accent,
+                ),
+                title: const Text('Background Capture & Notification', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(
+                  state.captureState.anyCaptureEnabled
+                      ? (state.captureState.paused
+                          ? 'Paused — tap Resume here or directly in the notification shade.'
+                          : 'Active — persistent notification shows live status with Pause / Resume / Open buttons.')
+                      : 'Off by default. Turn on any source below to enable transparent background recording.',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              if (state.captureState.anyCaptureEnabled)
+                SwitchListTile(
+                  secondary: Icon(
+                    state.captureState.paused ? Icons.play_circle_outline_rounded : Icons.pause_circle_outline_rounded,
+                    color: HelixTokens.inferred,
+                  ),
+                  title: const Text('Pause All Background Capture', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Instantly pauses all background recording without losing settings'),
+                  value: state.captureState.paused,
+                  onChanged: (v) async {
+                    await state.updateBackgroundCapture(paused: v);
+                    if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                  },
+                ),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.my_location_rounded,
+                  color: state.captureState.bgLocation ? HelixTokens.evidenceGlow : HelixTokens.accent,
+                ),
+                title: const Text('Background Location ("Allow all the time")', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Records visits & routes like Google Maps Timeline even when closed'),
+                value: state.captureState.bgLocation,
+                onChanged: (v) async {
+                  await state.updateBackgroundCapture(bgLocation: v, paused: false);
+                  if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                },
+              ),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.photo_library_rounded,
+                  color: state.captureState.bgPhotos ? HelixTokens.evidenceGlow : HelixTokens.accent,
+                ),
+                title: const Text('Auto-Scan New Photos', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Detects new gallery shots automatically (opt-in)'),
+                value: state.captureState.bgPhotos,
+                onChanged: (v) async {
+                  await state.updateBackgroundCapture(bgPhotos: v, paused: false);
+                  if (state.statusMessage != null) await showMsg(state.statusMessage!);
+                },
+              ),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.document_scanner_rounded,
+                  color: state.captureState.bgOcr ? HelixTokens.evidenceGlow : cs.onSurfaceVariant,
+                ),
+                title: const Text('On-Device Photo OCR & Vision', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Reads text inside receipts & screenshots locally (0 KB uploaded)'),
+                value: state.captureState.bgOcr,
+                onChanged: (v) async {
+                  await state.updateBackgroundCapture(bgOcr: v);
+                  await showMsg(v ? 'On-device OCR enabled (100% private).' : 'On-device OCR turned off.');
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.calendar_view_week_rounded, color: HelixTokens.accent),
+                title: const Text('14-Day Daily Recap', style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Events, places, distance (km) & Evidence vs Inference per day'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DailyRecapScreen()),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: SpotlightAnchors.vaultRecordsBtn,
+                leading: const Icon(Icons.tune_rounded, color: HelixTokens.accentIndigo),
+                title: const Text('Manage Records & JSON Import', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('Add, edit, delete records · Validated JSON import (≤500) & export'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RecordsManagerScreen()),
+                ),
+              ),
+              const Divider(height: 1),
               SwitchListTile(
                 secondary: const Icon(Icons.fingerprint_rounded, color: HelixTokens.accent),
-                title: const Text('Biometric Vault Lock', style: TextStyle(fontWeight: FontWeight.w700)),
+                title: const Text('Biometric App Lock', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('Require fingerprint or device PIN to open Smriti'),
                 value: state.appLockEnabled,
                 onChanged: (v) async {

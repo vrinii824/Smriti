@@ -1,7 +1,7 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
@@ -11,11 +11,11 @@ import '../ui/widgets/media_thumb.dart';
 import '../ui/widgets/smriti_emblem.dart';
 import 'share_card_sheet.dart';
 
-/// Full-Screen Cinematic Living Memory Reel ("Play Day Film").
-/// Features bespoke visual scene art per moment (animated travel route arc,
-/// glowing voice waveform, real gallery collages, editorial stage cards),
-/// honest tier badges (Verified >= 75%, Likely 50-74%, Estimated <= 60%),
-/// zero duplicated text, and zero BLASTBufferQueue frame-queue pressure.
+/// Full-Screen Ultra-Cinema Living Memory Reel ("Play Day Film").
+/// Features Instagram/Apple-Story animated filling progress bars, bespoke
+/// animated scene art (dashed travel route comet, mirrored stereo voice wave,
+/// skipped-plan diverge paths, 3D orbital constellation), instant ★ bookmarking,
+/// mood pills, haptic feedback, and zero BLASTBufferQueue frame pressure.
 class DayFilmScreen extends StatefulWidget {
   final String dayTitle;
   final List<TimelineItem> items;
@@ -33,17 +33,38 @@ class DayFilmScreen extends StatefulWidget {
 class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateMixin {
   late final AnimationController _slideCtrl;
   late final AnimationController _artCtrl;
+  late final AnimationController _storyFillCtrl;
   int _index = 0;
   bool _playing = true;
-  Timer? _timer;
   bool _reduceMotion = false;
+
+  static const _slideDuration = Duration(milliseconds: 4400);
 
   @override
   void initState() {
     super.initState();
     _slideCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward();
     _artCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 9));
-    _scheduleNext();
+    _storyFillCtrl = AnimationController(vsync: this, duration: _slideDuration)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted && _playing) {
+          if (_index + 1 < widget.items.length) {
+            _goTo(_index + 1, haptic: false);
+          } else {
+            setState(() => _playing = false);
+          }
+        }
+      });
+    if (widget.items.length > 1) {
+      _storyFillCtrl.forward();
+    } else {
+      _storyFillCtrl.value = 1.0;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<LifeCacheProvider>().markJourneyStep('film');
+      }
+    });
   }
 
   @override
@@ -58,28 +79,19 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
     }
   }
 
-  void _scheduleNext() {
-    _timer?.cancel();
-    if (!_playing || widget.items.length <= 1) return;
-    _timer = Timer(const Duration(seconds: 4), () {
-      if (!mounted) return;
-      if (_index + 1 < widget.items.length) {
-        _goTo(_index + 1);
-      } else {
-        setState(() => _playing = false);
-      }
-    });
-  }
-
-  void _goTo(int next) {
+  void _goTo(int next, {bool haptic = true}) {
     if (widget.items.isEmpty) return;
     final clamped = next.clamp(0, widget.items.length - 1);
     if (clamped == _index) return;
+    if (haptic) HapticFeedback.selectionClick();
     setState(() => _index = clamped);
     _slideCtrl
       ..reset()
       ..forward();
-    _scheduleNext();
+    _storyFillCtrl.reset();
+    if (_playing && widget.items.length > 1) {
+      _storyFillCtrl.forward();
+    }
   }
 
   String _format12h(DateTime local) {
@@ -90,9 +102,17 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
     return '$h12:$m $suffix';
   }
 
+  String? _moodLabel(String? key) => switch (key) {
+        'peak' => '✨ Peak',
+        'grateful' => '🔥 Grateful',
+        'chill' => '☕ Chill',
+        'idea' => '💡 Idea',
+        _ => null,
+      };
+
   @override
   void dispose() {
-    _timer?.cancel();
+    _storyFillCtrl.dispose();
     _slideCtrl.dispose();
     _artCtrl.dispose();
     super.dispose();
@@ -122,6 +142,8 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
         ? _format12h(localStart)
         : '${_format12h(localStart)} – ${_format12h(localEnd)}';
     final pct = (current.confidence * 100).round();
+    final isFav = state.isFavorite(current.id);
+    final moodText = _moodLabel(state.moodFor(current.id));
 
     // Honest confidence tier (never call 51% "VERIFIED"!)
     final String badgeText;
@@ -140,7 +162,6 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
       accent = HelixTokens.accent;
     }
 
-    // Filter out sub-steps that simply duplicate the headline
     final titleLow = current.title.toLowerCase();
     final uniqueSteps = (ev?.observed ?? const <Evidence>[])
         .where((s) => s.text.trim().isNotEmpty && !s.text.toLowerCase().startsWith(titleLow))
@@ -155,14 +176,16 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Static GPU-fast layered cosmic vignette (zero per-frame full-screen repaints!)
-          DecoratedBox(
+          // Smoothly animated cosmic mood wash across chapters
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: const Alignment(0.0, -0.35),
                 radius: 1.15,
                 colors: [
-                  accent.withValues(alpha: 0.24),
+                  accent.withValues(alpha: 0.28),
                   const Color(0xFF0A1122),
                   HelixTokens.bgVoid,
                 ],
@@ -176,16 +199,28 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top story progress segments
+                  // Instagram/Apple-Story live animated filling progress bars
                   Row(
                     children: [
                       for (var i = 0; i < progressCount; i++) ...[
                         Expanded(
-                          child: Container(
-                            height: 3.5,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              color: i <= activeBar ? accent : Colors.white.withValues(alpha: 0.18),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              height: 3.6,
+                              color: Colors.white.withValues(alpha: 0.18),
+                              child: i < activeBar
+                                  ? ColoredBox(color: accent)
+                                  : i == activeBar
+                                      ? AnimatedBuilder(
+                                          animation: _storyFillCtrl,
+                                          builder: (_, _) => FractionallySizedBox(
+                                            alignment: Alignment.centerLeft,
+                                            widthFactor: _storyFillCtrl.value.clamp(0.0, 1.0),
+                                            child: ColoredBox(color: accent),
+                                          ),
+                                        )
+                                      : const SizedBox.shrink(),
                             ),
                           ),
                         ),
@@ -195,7 +230,7 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                   ),
                   const SizedBox(height: 14),
 
-                  // Header
+                  // Header with instant ★ Highlight bookmark
                   Row(
                     children: [
                       const SmritiEmblem(size: 32, showGlow: false),
@@ -217,15 +252,33 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                           ],
                         ),
                       ),
+                      if (!isInferred)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: isFav ? 'Remove Highlight' : 'Save as Highlight',
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            state.toggleFavorite(current.id);
+                          },
+                          icon: Icon(
+                            isFav ? Icons.star_rounded : Icons.star_outline_rounded,
+                            color: isFav ? const Color(0xFFFBBF24) : Colors.white70,
+                          ),
+                        ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
+                          HapticFeedback.selectionClick();
                           if (!_playing && _index == items.length - 1) {
                             setState(() => _playing = true);
-                            _goTo(0);
+                            _goTo(0, haptic: false);
                           } else {
                             setState(() => _playing = !_playing);
-                            _scheduleNext();
+                            if (_playing) {
+                              _storyFillCtrl.forward();
+                            } else {
+                              _storyFillCtrl.stop();
+                            }
                           }
                         },
                         icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
@@ -260,7 +313,7 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(28),
-                                  color: const Color(0xE60B1325),
+                                  color: const Color(0xE80B1325),
                                   border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.4),
                                 ),
                                 clipBehavior: Clip.antiAlias,
@@ -268,9 +321,9 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // Visual Kinetic Scene Banner (Route Arc / Audio Wave / Constellation Stage)
+                                    // Kinetic Scene Banner (Dashed Route Comet / Stereo Voice Wave / Diverge / 3D Orbit)
                                     SizedBox(
-                                      height: 186,
+                                      height: 192,
                                       child: RepaintBoundary(
                                         child: AnimatedBuilder(
                                           animation: _artCtrl,
@@ -314,6 +367,22 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                                                   ),
                                                 ),
                                               ),
+                                              if (moodText != null)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white.withValues(alpha: 0.10),
+                                                    borderRadius: BorderRadius.circular(HelixTokens.rPill),
+                                                  ),
+                                                  child: Text(
+                                                    moodText,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10.5,
+                                                      fontWeight: FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
                                               Text(
                                                 timeStr,
                                                 style: const TextStyle(
@@ -408,7 +477,7 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
 
                   const SizedBox(height: 12),
 
-                  // Bottom playback + Share Story Card dock
+                  // Bottom playback + Share Story Poster dock
                   Row(
                     children: [
                       IconButton.outlined(
@@ -425,8 +494,9 @@ class _DayFilmScreenState extends State<DayFilmScreen> with TickerProviderStateM
                             minimumSize: const Size(0, 46),
                           ),
                           onPressed: () async {
+                            HapticFeedback.mediumImpact();
                             setState(() => _playing = false);
-                            _timer?.cancel();
+                            _storyFillCtrl.stop();
                             _artCtrl.stop();
                             await ShareCardSheet.show(
                               context,
@@ -476,82 +546,150 @@ class _FilmSceneArtPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Rich horizon gradient header
+    // Rich cosmic stage gradient
     canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = LinearGradient(
-          colors: [accent.withValues(alpha: 0.30), const Color(0xFF0E1830), const Color(0xFF0B1325)],
+          colors: [accent.withValues(alpha: 0.34), const Color(0xFF0E1830), const Color(0xFF0B1325)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ).createShader(Offset.zero & size),
     );
 
+    // Ambient twinkling star bokeh
+    final starP = Paint();
+    for (var i = 0; i < 16; i++) {
+      final sx = size.width * (((i * 61 + 13) % 92) / 100.0 + 0.04);
+      final sy = size.height * (((i * 37 + 17) % 80) / 100.0 + 0.08);
+      final twinkle = 0.2 + 0.35 * (math.sin(phase + i * 1.1) + 1) * 0.5;
+      starP.color = Colors.white.withValues(alpha: twinkle);
+      canvas.drawCircle(Offset(sx, sy), (i % 3 == 0) ? 1.8 : 1.1, starP);
+    }
+
     final c = Offset(size.width / 2, size.height * 0.54);
 
     if (isTravel) {
-      // Animated route arc with glowing traveler dot
-      final p0 = Offset(size.width * 0.16, size.height * 0.68);
-      final p2 = Offset(size.width * 0.84, size.height * 0.68);
-      final ctrl = Offset(size.width * 0.50, size.height * 0.14);
+      // Dashed amber trajectory arc with glowing comet orb & particle trail
+      final p0 = Offset(size.width * 0.14, size.height * 0.70);
+      final p2 = Offset(size.width * 0.86, size.height * 0.70);
+      final ctrl = Offset(size.width * 0.50, size.height * 0.12);
       final path = Path()
         ..moveTo(p0.dx, p0.dy)
         ..quadraticBezierTo(ctrl.dx, ctrl.dy, p2.dx, p2.dy);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4
-          ..color = accent.withValues(alpha: 0.75),
-      );
-      canvas.drawCircle(p0, 6.5, Paint()..color = HelixTokens.evidenceGlow);
-      canvas.drawCircle(p2, 6.5, Paint()..color = HelixTokens.accent);
-      final t = (phase / (math.pi * 2)) % 1.0;
-      final inv = 1 - t;
-      final pos = Offset(
-        inv * inv * p0.dx + 2 * inv * t * ctrl.dx + t * t * p2.dx,
-        inv * inv * p0.dy + 2 * inv * t * ctrl.dy + t * t * p2.dy,
-      );
-      canvas.drawCircle(pos, 11, Paint()..color = accent.withValues(alpha: 0.25));
-      canvas.drawCircle(pos, 5.5, Paint()..color = Colors.white);
+
+      final dashPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round
+        ..color = accent.withValues(alpha: 0.85);
+      for (final m in path.computeMetrics()) {
+        double d = 0;
+        while (d < m.length) {
+          canvas.drawPath(m.extractPath(d, math.min(d + 9, m.length)), dashPaint);
+          d += 15;
+        }
+      }
+
+      // Origin & destination beacons
+      canvas.drawCircle(p0, 12, Paint()..color = HelixTokens.evidenceGlow.withValues(alpha: 0.22));
+      canvas.drawCircle(p0, 6.2, Paint()..color = HelixTokens.evidenceGlow);
+      canvas.drawCircle(p2, 12, Paint()..color = HelixTokens.accent.withValues(alpha: 0.22));
+      canvas.drawCircle(p2, 6.2, Paint()..color = HelixTokens.accent);
+
+      // Comet + 3 fading trail dots
+      final baseT = (phase / (math.pi * 2)) % 1.0;
+      for (var k = 3; k >= 0; k--) {
+        final t = (baseT - k * 0.045).clamp(0.0, 1.0);
+        final inv = 1 - t;
+        final pos = Offset(
+          inv * inv * p0.dx + 2 * inv * t * ctrl.dx + t * t * p2.dx,
+          inv * inv * p0.dy + 2 * inv * t * ctrl.dy + t * t * p2.dy,
+        );
+        if (k == 0) {
+          canvas.drawCircle(pos, 14, Paint()..color = accent.withValues(alpha: 0.30));
+          canvas.drawCircle(pos, 6.0, Paint()..color = Colors.white);
+        } else {
+          canvas.drawCircle(pos, (5 - k).toDouble(), Paint()..color = accent.withValues(alpha: 0.5 - k * 0.12));
+        }
+      }
     } else if (hasVoice) {
-      // Animated acoustic voice bars
-      const bars = 21;
+      // Mirrored stereo cyan/emerald acoustic equalizer bars + center pulse
+      const bars = 23;
       for (var i = 0; i < bars; i++) {
         final frac = i / (bars - 1);
-        final x = size.width * (0.14 + frac * 0.72);
+        final x = size.width * (0.12 + frac * 0.76);
         final env = math.sin(frac * math.pi);
-        final h = (14 + 46 * env * (0.45 + 0.55 * math.sin(phase * 2 + i * 0.65).abs()));
+        final h = 16 + 56 * env * (0.42 + 0.58 * math.sin(phase * 2.2 + i * 0.62).abs());
+        final col = i.isEven ? accent : HelixTokens.accent;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, c.dy), width: 4.5, height: h), const Radius.circular(4)),
-          Paint()..color = accent.withValues(alpha: 0.85),
+          RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, c.dy), width: 4.8, height: h), const Radius.circular(4)),
+          Paint()..color = col.withValues(alpha: 0.90),
         );
       }
+    } else if (cancelled) {
+      // Diverging timeline paths: faded planned path vs coral skipped reality node
+      final left = Offset(size.width * 0.16, c.dy);
+      final rightTop = Offset(size.width * 0.84, size.height * 0.32);
+      final rightBot = Offset(size.width * 0.84, size.height * 0.76);
+      canvas.drawLine(left, rightTop, Paint()..color = Colors.white24..strokeWidth = 2.0);
+      final livePath = Path()
+        ..moveTo(left.dx, left.dy)
+        ..quadraticBezierTo(c.dx, c.dy + 14, rightBot.dx, rightBot.dy);
+      canvas.drawPath(
+        livePath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..color = HelixTokens.conflict,
+      );
+      final pulse = 18 + math.sin(phase * 2) * 5;
+      canvas.drawCircle(c, pulse, Paint()..color = HelixTokens.conflict.withValues(alpha: 0.22));
+      canvas.drawCircle(c, 9, Paint()..color = HelixTokens.conflict);
+      canvas.drawCircle(rightBot, 6, Paint()..color = HelixTokens.evidenceGlow);
     } else {
-      // Glowing orbital rings + memory nodes
+      // Multi-ring 3D tilted orbital constellation + twinkling memory star nodes
       for (var r = 1; r <= 3; r++) {
-        canvas.drawCircle(
-          c,
-          24.0 * r,
+        canvas.drawOval(
+          Rect.fromCenter(center: c, width: 62.0 * r, height: 34.0 * r),
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.2
-            ..color = accent.withValues(alpha: 0.36 - r * 0.08),
+            ..color = accent.withValues(alpha: 0.40 - r * 0.09),
         );
       }
-      for (var i = 0; i < 5; i++) {
-        final a = phase * 0.6 + i * (math.pi * 2 / 5);
-        final rr = 34.0 + (i % 2) * 24.0;
-        final p = Offset(c.dx + math.cos(a) * rr * 1.45, c.dy + math.sin(a) * rr * 0.65);
-        canvas.drawLine(c, p, Paint()..color = accent.withValues(alpha: 0.25)..strokeWidth = 1.1);
-        canvas.drawCircle(p, 5.0, Paint()..color = i.isEven ? accent : Colors.white70);
+      for (var i = 0; i < 6; i++) {
+        final a = phase * 0.65 + i * (math.pi * 2 / 6);
+        final rr = 38.0 + (i % 2) * 26.0;
+        final p = Offset(c.dx + math.cos(a) * rr * 1.48, c.dy + math.sin(a) * rr * 0.68);
+        canvas.drawLine(c, p, Paint()..color = accent.withValues(alpha: 0.28)..strokeWidth = 1.1);
+        canvas.drawCircle(p, 5.2, Paint()..color = i.isEven ? accent : Colors.white);
       }
-      canvas.drawCircle(c, 16, Paint()..color = accent.withValues(alpha: 0.26));
-      canvas.drawCircle(c, 9, Paint()..color = cancelled ? HelixTokens.conflict : accent);
+      // Radiant faceted diamond core
+      canvas.drawCircle(c, 22, Paint()..color = accent.withValues(alpha: 0.26));
+      final pr = 13.0;
+      final diamond = Path()
+        ..moveTo(c.dx, c.dy - pr)
+        ..lineTo(c.dx + pr * 0.82, c.dy)
+        ..lineTo(c.dx, c.dy + pr)
+        ..lineTo(c.dx - pr * 0.82, c.dy)
+        ..close();
+      canvas.drawPath(diamond, Paint()..color = accent);
+      canvas.drawPath(
+        diamond,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = Colors.white.withValues(alpha: 0.75),
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant _FilmSceneArtPainter old) =>
-      (old.phase - phase).abs() > 0.03 || old.accent != accent || old.isTravel != isTravel || old.hasVoice != hasVoice;
+      (old.phase - phase).abs() > 0.03 ||
+      old.accent != accent ||
+      old.isTravel != isTravel ||
+      old.hasVoice != hasVoice ||
+      old.cancelled != cancelled;
 }

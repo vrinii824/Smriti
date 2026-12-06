@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../screens/benchmark_screen.dart';
 import '../screens/insights_screen.dart';
 import '../screens/settings_screen.dart';
-import '../screens/walkthrough_guide_sheet.dart';
 import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
 import 'evaluator_live_demo_screen.dart';
@@ -270,8 +270,10 @@ const Map<SmritiEvalTopic, SmritiEvalGuideItem> kSmritiEvalGuides = {
   ),
 };
 
-/// Floating amber `i` Evaluator badge placed right next to major features
+/// Floating amber `i` Evaluator button placed right next to major features
 /// when Hackathon Judge Mode is active (returns SizedBox.shrink in Play Store builds).
+/// Uses a generous tactile tap zone + rootNavigator push so EVERY `i` button
+/// opens its Origin Story & Live Cinematic Demo 100% reliably from any screen or sheet!
 class SmritiEvalBadge extends StatelessWidget {
   final SmritiEvalTopic topic;
   final VoidCallback? onTryLive;
@@ -290,23 +292,29 @@ class SmritiEvalBadge extends StatelessWidget {
     final accent = tested ? HelixTokens.evidenceGlow : HelixTokens.inferredGlow;
 
     return Tooltip(
-      message: 'Judge Guide & Live Demo',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(HelixTokens.rPill),
-        onTap: () => showSmritiEvalGuideSheet(context, topic: topic, onTryLive: onTryLive),
-        child: Container(
-          width: 24,
-          height: 24,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: accent.withValues(alpha: 0.20),
-            border: Border.all(color: accent.withValues(alpha: 0.85), width: 1.3),
-          ),
-          child: Icon(
-            tested ? Icons.check_rounded : Icons.science_outlined,
-            size: 13.5,
-            color: accent,
+      message: 'Feature Story & Live Cinematic Demo',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          showSmritiEvalGuideSheet(context, topic: topic, onTryLive: onTryLive);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: 0.22),
+              border: Border.all(color: accent.withValues(alpha: 0.90), width: 1.5),
+            ),
+            child: Icon(
+              tested ? Icons.check_rounded : Icons.info_outline_rounded,
+              size: 16,
+              color: accent,
+            ),
           ),
         ),
       ),
@@ -321,149 +329,206 @@ Future<void> showSmritiEvalGuideSheet(
 }) async {
   final item = kSmritiEvalGuides[topic]!;
   final state = context.read<LifeCacheProvider>();
+  // Capture root Navigator BEFORE opening/popping any modal so "Watch Live Cinematic Demo"
+  // NEVER aborts on deactivated modal contexts!
+  final rootNav = Navigator.of(context, rootNavigator: true);
   await state.markEvalTopicTested(topic.name);
   if (!context.mounted) return;
 
   final cs = Theme.of(context).colorScheme;
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: cs.surface,
     builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.86),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: HelixTokens.inferred.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(HelixTokens.rPill),
-                    border: Border.all(color: HelixTokens.inferred.withValues(alpha: 0.5)),
-                  ),
-                  child: Text(
-                    item.rubricTag.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.6,
-                      color: HelixTokens.inferred,
-                    ),
-                  ),
-                ),
-                Text(item.category, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(item.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: cs.onSurface)),
-            const SizedBox(height: 12),
-
-            // Origin Story ("Why We Built This")
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: HelixTokens.accentIndigo.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: HelixTokens.accentIndigo.withValues(alpha: 0.35)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.auto_stories_rounded, size: 15, color: HelixTokens.accent),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'WHY WE BUILT THIS (ORIGIN STORY)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.7,
-                            color: HelixTokens.accent,
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: HelixTokens.inferred.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(HelixTokens.rPill),
+                            border: Border.all(color: HelixTokens.inferred.withValues(alpha: 0.5)),
+                          ),
+                          child: Text(
+                            item.rubricTag.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.6,
+                              color: HelixTokens.inferred,
+                            ),
                           ),
                         ),
+                        Text(
+                          item.category,
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(item.title, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: cs.onSurface)),
+                    const SizedBox(height: 12),
+
+                    // Origin Story ("Why We Built This")
+                    Container(
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: HelixTokens.accentIndigo.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: HelixTokens.accentIndigo.withValues(alpha: 0.35)),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.originStory,
-                    style: TextStyle(fontSize: 13, height: 1.42, color: cs.onSurface),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.auto_stories_rounded, size: 15, color: HelixTokens.accent),
+                              SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'WHY WE BUILT THIS (ORIGIN STORY)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.7,
+                                    color: HelixTokens.accent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            item.originStory,
+                            style: TextStyle(fontSize: 13, height: 1.42, color: cs.onSurface),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
-            Text('What It Does', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface)),
-            const SizedBox(height: 4),
-            Text(item.whatItDoes, style: TextStyle(fontSize: 13, height: 1.4, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 12),
+                    Text('What It Does', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface)),
+                    const SizedBox(height: 4),
+                    Text(item.whatItDoes, style: TextStyle(fontSize: 13, height: 1.4, color: cs.onSurfaceVariant)),
+                    const SizedBox(height: 12),
 
-            Text('How to Verify Live (30 Seconds)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface)),
-            const SizedBox(height: 6),
-            for (var i = 0; i < item.howToTest.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${i + 1}. ', style: const TextStyle(fontWeight: FontWeight.w900, color: HelixTokens.evidence)),
-                    Expanded(
-                      child: Text(item.howToTest[i], style: TextStyle(fontSize: 12.8, height: 1.35, color: cs.onSurface)),
+                    Text(
+                      'How to Verify Live (30 Seconds)',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: cs.onSurface),
+                    ),
+                    const SizedBox(height: 6),
+                    for (var i = 0; i < item.howToTest.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 5),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${i + 1}. ', style: const TextStyle(fontWeight: FontWeight.w900, color: HelixTokens.evidence)),
+                            Expanded(
+                              child: Text(item.howToTest[i], style: TextStyle(fontSize: 12.8, height: 1.35, color: cs.onSurface)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: cs.outlineVariant),
+                      ),
+                      child: Text(
+                        'Under the Hood: ${item.underTheHood}',
+                        style: TextStyle(fontSize: 11.8, height: 1.38, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ],
                 ),
               ),
-            const SizedBox(height: 10),
-
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: cs.outlineVariant),
-              ),
-              child: Text(
-                'Under the Hood: ${item.underTheHood}',
-                style: TextStyle(fontSize: 11.8, height: 1.38, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
-              ),
             ),
-            const SizedBox(height: 16),
 
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: HelixTokens.inferred,
-                foregroundColor: HelixTokens.bgVoid,
-                minimumSize: const Size(0, 48),
+            // Pinned sticky CTA footer using captured rootNav (100% bulletproof!)
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.65))),
               ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                if (!context.mounted) return;
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => EvaluatorLiveDemoScreen(
-                      item: item,
-                      liteMode: state.liteVisuals,
-                      onTryLive: onTryLive,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HelixTokens.inferred,
+                        foregroundColor: HelixTokens.bgVoid,
+                        minimumSize: const Size(0, 48),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.mediumImpact();
+                        Navigator.of(ctx).pop();
+                        rootNav.push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EvaluatorLiveDemoScreen(
+                              item: item,
+                              liteMode: state.liteVisuals,
+                              onTryLive: onTryLive ?? () => state.requestTabJump(item.tabIndex),
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.play_circle_fill_rounded, size: 20),
+                      label: const Text(
+                        'Watch Live Demo',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
                     ),
                   ),
-                );
-              },
-              icon: const Icon(Icons.play_circle_fill_rounded, size: 20),
-              label: const Text('Watch Live Cinematic Demo', style: TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(ctx).pop();
+                      if (onTryLive != null) {
+                        onTryLive();
+                      } else {
+                        state.requestTabJump(item.tabIndex);
+                      }
+                    },
+                    icon: const Icon(Icons.bolt_rounded, size: 17),
+                    label: const Text('Try Live', style: TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -569,11 +634,10 @@ class EvalCommandCenterSheet extends StatelessWidget {
       ),
       (
         icon: Icons.menu_book_rounded,
-        label: '20-Step Guide',
+        label: '20-Step Tour',
         onTap: () {
           Navigator.of(context).pop();
-          if (!parentContext.mounted) return;
-          WalkthroughGuideSheet.show(parentContext, liteMode: state.liteVisuals);
+          state.startInteractiveWalkthrough();
         },
       ),
       (
@@ -679,11 +743,12 @@ class EvalCommandCenterSheet extends StatelessWidget {
               );
             },
             onLaunchDemo: () async {
+              HapticFeedback.mediumImpact();
+              final rootNav = Navigator.of(parentContext, rootNavigator: true);
               await state.markEvalTopicTested(topic.name);
               if (context.mounted) Navigator.of(context).pop();
-              if (!parentContext.mounted) return;
-              Navigator.of(parentContext).push(
-                MaterialPageRoute(
+              rootNav.push(
+                MaterialPageRoute<void>(
                   builder: (_) => EvaluatorLiveDemoScreen(
                     item: kSmritiEvalGuides[topic]!,
                     liteMode: state.liteVisuals,

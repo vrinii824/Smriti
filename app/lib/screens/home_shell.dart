@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/evaluator_mode.dart';
@@ -6,6 +7,7 @@ import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
 import '../ui/widgets/glow_background.dart';
 import '../ui/widgets/smriti_emblem.dart';
+import '../ui/widgets/spotlight_anchors.dart';
 import 'ask_screen.dart';
 import 'cinematic_intro_screen.dart';
 import 'graph_screen.dart';
@@ -26,12 +28,18 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tab = 0;
+  bool _showLaunchCinema = false;
   final ValueNotifier<int> _galaxySheetSignal = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // On every real cold launch (when SQLite hasn't initialized synchronously),
+    // play the signature 2.15s SmritiLaunchCinema awakening (2nd launch onwards)!
+    if (!context.read<LifeCacheProvider>().initialized) {
+      _showLaunchCinema = true;
+    }
   }
 
   @override
@@ -56,65 +64,66 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _galaxySheetSignal.value = _galaxySheetSignal.value + 1;
   }
 
+  void _syncWalkthroughTab(LifeCacheProvider state, int stepIdx) {
+    final spec = kSmriti20Steps[stepIdx.clamp(0, kSmriti20Steps.length - 1)];
+    if (_tab != spec.tabIndex) {
+      setState(() => _tab = spec.tabIndex);
+    }
+    if (spec.openChecks) {
+      _galaxySheetSignal.value = _galaxySheetSignal.value + 1;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<LifeCacheProvider>();
 
-    if (!state.initialized) {
-      return const Scaffold(
-        backgroundColor: HelixTokens.bgVoid,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SmritiEmblem(size: 64),
-              SizedBox(height: 16),
-              CircularProgressIndicator(strokeWidth: 2.2, color: HelixTokens.accent),
-            ],
-          ),
-        ),
-      );
+    // Consume any cross-screen tab jump triggered by an `i` button or Live Demo "Try Live" CTA!
+    final jumpedTab = state.consumeTabJump();
+    if (jumpedTab != null && jumpedTab != _tab) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _tab = jumpedTab);
+      });
+    }
+    if (state.walkthroughActive) {
+      final spec = kSmriti20Steps[state.walkthroughStep.clamp(0, kSmriti20Steps.length - 1)];
+      if (spec.tabIndex != _tab) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncWalkthroughTab(state, state.walkthroughStep);
+        });
+      }
     }
 
-    if (state.locked) {
-      return Scaffold(
-        backgroundColor: HelixTokens.bgVoid,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SmritiEmblem(size: 72),
-                const SizedBox(height: 18),
-                const Text(
-                  'Smriti Vault Locked',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Use your fingerprint or phone PIN to open your private memory vault.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF94A3B8), height: 1.4),
-                ),
-                const SizedBox(height: 22),
-                FilledButton.icon(
-                  onPressed: state.unlockApp,
-                  icon: const Icon(Icons.fingerprint_rounded),
-                  label: const Text('Unlock Smriti'),
-                ),
-              ],
-            ),
-          ),
-        ),
+    if (!state.initialized) {
+      return SmritiLaunchCinema(
+        key: const ValueKey('smriti_launch_cinema'),
+        onFinished: () {
+          if (mounted) setState(() => _showLaunchCinema = false);
+        },
       );
     }
 
     if (!state.seenCinematicIntro) {
       return CinematicIntroScreen(
         liteMode: state.liteVisuals,
-        onComplete: state.markCinematicIntroSeen,
+        onComplete: () {
+          _showLaunchCinema = false;
+          state.markCinematicIntroSeen();
+        },
       );
+    }
+
+    if (_showLaunchCinema) {
+      return SmritiLaunchCinema(
+        key: const ValueKey('smriti_launch_cinema'),
+        onFinished: () {
+          if (mounted) setState(() => _showLaunchCinema = false);
+        },
+      );
+    }
+
+    if (state.locked) {
+      return SmritiLockScreen(onUnlock: state.unlockApp);
     }
 
     if (!state.hasData) {
@@ -126,20 +135,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final tabs = [
-      TimelineScreen(onOpenChecks: _openGalaxyChecks),
+      TimelineScreen(
+        onOpenChecks: _openGalaxyChecks,
+        onOpenAsk: () => setState(() => _tab = 1),
+      ),
       const AskScreen(),
       GraphScreen(openChecksSignal: _galaxySheetSignal),
       const VaultScreen(),
     ];
 
-    return GlowBackground(
-      liteMode: state.liteVisuals,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          titleSpacing: 12,
-          title: GestureDetector(
-            onLongPress: kPlayStoreBuild
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GlowBackground(
+          liteMode: state.liteVisuals,
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppBar(
+              titleSpacing: 12,
+              title: GestureDetector(
+                key: SpotlightAnchors.smritiBrand,
+                onLongPress: kPlayStoreBuild
                 ? null
                 : () async {
                     await state.toggleEvaluationMode(!state.evaluationMode);
@@ -171,6 +187,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
               ),
               child: Padding(
+                key: SpotlightAnchors.privacyEvalPill,
                 padding: const EdgeInsets.only(right: 2),
                 child: state.showEvaluatorChrome
                     ? InkWell(
@@ -236,9 +253,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               visualDensity: VisualDensity.compact,
               tooltip: '20-Step Guided Tour',
               icon: const Icon(Icons.help_outline_rounded, size: 21),
-              onPressed: () => WalkthroughGuideSheet.show(context, liteMode: state.liteVisuals),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                WalkthroughGuideSheet.show(
+                  context,
+                  liteMode: state.liteVisuals,
+                  onJumpToTab: (idx) => setState(() => _tab = idx),
+                );
+              },
             ),
             IconButton(
+              key: SpotlightAnchors.themeToggle,
               visualDensity: VisualDensity.compact,
               tooltip: state.darkMode ? 'Switch to Daylight Mode' : 'Switch to Obsidian Mode',
               icon: Icon(
@@ -246,7 +271,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 size: 20,
                 color: state.darkMode ? HelixTokens.inferredGlow : HelixTokens.accentIndigo,
               ),
-              onPressed: () => state.toggleDarkMode(!state.darkMode),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                state.toggleDarkMode(!state.darkMode);
+              },
             ),
           ],
         ),
@@ -262,7 +290,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          onDestinationSelected: (i) {
+            if (i != _tab) HapticFeedback.selectionClick();
+            setState(() => _tab = i);
+          },
           destinations: [
             const NavigationDestination(
               icon: Icon(Icons.auto_stories_outlined),
@@ -297,6 +328,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         ),
       ),
+        ),
+        if (state.walkthroughActive)
+          AppWalkthroughOverlay(
+            stepIndex: state.walkthroughStep,
+            onSelectStep: (next) {
+              state.setWalkthroughStep(next);
+              _syncWalkthroughTab(state, next);
+            },
+            onClose: state.stopInteractiveWalkthrough,
+          ),
+      ],
     );
   }
 }

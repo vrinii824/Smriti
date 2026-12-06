@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:path/path.dart' as p;
@@ -125,14 +126,19 @@ class LocalAiProvider extends ChangeNotifier {
     ),
   );
 
+  static const _dlChannel = MethodChannel('com.lifecache/signals');
+
   final Map<String, bool> _downloaded = {};
   final Map<String, double> _progress = {};
   final Map<String, int> _receivedBytes = {};
   final Map<String, double> _speedMbps = {};
   final Map<String, CancelToken> _cancelTokens = {};
+  String? _bgDownloadingId;
+  Timer? _bgPollTimer;
 
   LlamaEngine? _engine;
   String? _activeModelId;
+  Future<bool>? _activeLoadFuture;
   bool _loadingModel = false;
   bool _generating = false;
   int _genEpoch = 0;
@@ -140,7 +146,7 @@ class LocalAiProvider extends ChangeNotifier {
   String? errorMessage;
 
   bool isDownloaded(String id) => _downloaded[id] ?? false;
-  bool isDownloading(String id) => _cancelTokens.containsKey(id);
+  bool isDownloading(String id) => _cancelTokens.containsKey(id) || _bgDownloadingId == id;
   double downloadProgress(String id) => _progress[id] ?? 0.0;
   int receivedBytes(String id) => _receivedBytes[id] ?? 0;
   double speedMBps(String id) => _speedMbps[id] ?? 0.0;
@@ -154,7 +160,7 @@ class LocalAiProvider extends ChangeNotifier {
       _activeModelId == null ? null : kLocalModels.where((m) => m.id == _activeModelId).firstOrNull;
 
   String get consumerEngineLabel =>
-      hasActiveModel ? '${activeSpec!.displayName} · Offline' : 'Instant Brain · Offline';
+      hasActiveModel ? '${activeSpec!.displayName} · AI (on-device)' : 'Instant Brain · Offline';
 
   Future<Directory> _modelsDir() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -168,11 +174,49 @@ class LocalAiProvider extends ChangeNotifier {
     return File(p.join(dir.path, spec.fileName));
   }
 
+  Future<File> _activeMindMarkerFile() async {
+    final dir = await _modelsDir();
+    return File(p.join(dir.path, 'active_mind.txt'));
+  }
+
+  /// Waits briefly if a saved AI Brain is currently warming up on app boot.
+  Future<void> waitForPendingLoad() async {
+    final fut = _activeLoadFuture;
+    if (fut != null) {
+      try {
+        await fut.timeout(const Duration(seconds: 8));
+      } catch (_) {}
+    }
+  }
+
   Future<void> refreshInstalled() async {
     try {
       for (final m in kLocalModels) {
         final f = await _modelFile(m);
         _downloaded[m.id] = await f.exists() && await f.length() > 20 * 1024 * 1024;
+      }
+      // Auto-restore the user's last activated Offline Mind across app restarts!
+      if (_engine == null && !_loadingModel) {
+        final marker = await _activeMindMarkerFile();
+        if (await marker.exists()) {
+          final savedId = (await marker.readAsString()).trim();
+          final spec = kLocalModels.where((m) => m.id == savedId).firstOrNull;
+          if (spec != null && isDownloaded(spec.id)) {
+            unawaited(loadModel(spec));
+          }
+        }
+      }
+      // Resume tracking if native Android background ModelDownloadService is running!
+      if (Platform.isAndroid) {
+        final st = await _dlChannel.invokeMapMethod<String, dynamic>('getModelDownloadState');
+        if (st != null && st['state'] == 'downloading') {
+          final activeDlId = (st['id'] as String?) ?? '';
+          if (activeDlId.isNotEmpty) {
+            _bgDownloadingId = activeDlId;
+            _applyBgState(st);
+            _startBgPoll();
+          }
+        }
       }
       notifyListeners();
     } catch (_) {
@@ -180,14 +224,84 @@ class LocalAiProvider extends ChangeNotifier {
     }
   }
 
+  void _applyBgState(Map<String, dynamic> st) {
+    final id = (st['id'] as String?) ?? '';
+    final state = (st['state'] as String?) ?? 'idle';
+    final rec = (st['received'] as num?)?.toInt() ?? 0;
+    final tot = (st['total'] as num?)?.toInt() ?? 0;
+    final spd = (st['speedMbps'] as num?)?.toDouble() ?? 0.0;
+    final err = (st['error'] as String?) ?? '';
+    if (id.isEmpty) return;
+
+    if (state == 'downloading') {
+      _bgDownloadingId = id;
+      _receivedBytes[id] = rec;
+      final spec = kLocalModels.where((m) => m.id == id).firstOrNull;
+      final denom = tot > 0 ? tot : (spec?.sizeBytes ?? 1);
+      _progress[id] = (rec / denom).clamp(0.0, 1.0);
+      _speedMbps[id] = spd;
+    } else if (state == 'done') {
+      _bgDownloadingId = null;
+      _bgPollTimer?.cancel();
+      _bgPollTimer = null;
+      _downloaded[id] = true;
+      _progress[id] = 1.0;
+      _speedMbps.remove(id);
+      errorMessage = null;
+    } else if (state == 'cancelled' || state == 'error') {
+      _bgDownloadingId = null;
+      _bgPollTimer?.cancel();
+      _bgPollTimer = null;
+      _speedMbps.remove(id);
+      if (err.isNotEmpty) errorMessage = err;
+    }
+  }
+
+  void _startBgPoll() {
+    _bgPollTimer?.cancel();
+    _bgPollTimer = Timer.periodic(const Duration(milliseconds: 500), (_) async {
+      try {
+        final st = await _dlChannel.invokeMapMethod<String, dynamic>('getModelDownloadState');
+        if (st == null) return;
+        _applyBgState(st);
+        notifyListeners();
+      } catch (_) {}
+    });
+  }
+
   Future<void> downloadModel(LocalModelSpec spec) async {
     if (isDownloading(spec.id)) return;
     errorMessage = null;
-    final token = CancelToken();
-    _cancelTokens[spec.id] = token;
     _progress[spec.id] = 0.0;
     _receivedBytes[spec.id] = 0;
     _speedMbps[spec.id] = 0.0;
+
+    // On Android, delegate to dedicated Foreground Service (`ModelDownloadService`) so
+    // downloads continue reliably in the background even if Smriti is minimized or locked!
+    if (Platform.isAndroid) {
+      try {
+        final target = await _modelFile(spec);
+        _bgDownloadingId = spec.id;
+        notifyListeners();
+        final started = await _dlChannel.invokeMethod<bool>('startModelDownload', {
+          'id': spec.id,
+          'name': spec.displayName,
+          'url': spec.downloadUrl,
+          'destPath': target.path,
+          'sizeBytes': spec.sizeBytes,
+        });
+        if (started == true) {
+          _startBgPoll();
+          return;
+        }
+        _bgDownloadingId = null;
+      } catch (_) {
+        _bgDownloadingId = null;
+      }
+    }
+
+    final token = CancelToken();
+    _cancelTokens[spec.id] = token;
     notifyListeners();
 
     final sw = Stopwatch()..start();
@@ -217,7 +331,6 @@ class LocalAiProvider extends ChangeNotifier {
           }
         },
       );
-      // Verify valid GGUF magic header ('G','G','U','F') AND >=95% expected byte size
       final partLen = await part.length();
       final raf = await part.open();
       final magic = await raf.read(4);
@@ -254,6 +367,14 @@ class LocalAiProvider extends ChangeNotifier {
   }
 
   void cancelDownload(String id) {
+    if (_bgDownloadingId == id) {
+      _bgDownloadingId = null;
+      _bgPollTimer?.cancel();
+      _bgPollTimer = null;
+      _speedMbps.remove(id);
+      unawaited(_dlChannel.invokeMethod<void>('cancelModelDownload', {'id': id}).catchError((_) {}));
+      notifyListeners();
+    }
     _cancelTokens[id]?.cancel('Cancelled by user');
   }
 
@@ -282,30 +403,45 @@ class LocalAiProvider extends ChangeNotifier {
     errorMessage = null;
     _loadingModel = true;
     notifyListeners();
+    final completer = Completer<bool>();
+    _activeLoadFuture = completer.future;
     try {
-      await unloadModel(notify: false);
+      await unloadModel(notify: false, clearSaved: false);
       final f = await _modelFile(spec);
       _engine = await LlamaEngine.load(
         LlamaModel(ModelSource.path(f.path)),
         params: const ModelParams(contextSize: 2048, numberOfThreads: 4),
       );
       _activeModelId = spec.id;
+      try {
+        final marker = await _activeMindMarkerFile();
+        await marker.writeAsString(spec.id);
+      } catch (_) {}
+      if (!completer.isCompleted) completer.complete(true);
       return true;
     } catch (e) {
       errorMessage = 'Could not activate ${spec.displayName} on this device ($e). Instant Brain remains ready.';
       _engine = null;
       _activeModelId = null;
+      if (!completer.isCompleted) completer.complete(false);
       return false;
     } finally {
       _loadingModel = false;
+      _activeLoadFuture = null;
       notifyListeners();
     }
   }
 
-  Future<void> unloadModel({bool notify = true}) async {
+  Future<void> unloadModel({bool notify = true, bool clearSaved = true}) async {
     final old = _engine;
     _engine = null;
     _activeModelId = null;
+    if (clearSaved) {
+      try {
+        final marker = await _activeMindMarkerFile();
+        if (await marker.exists()) await marker.delete();
+      } catch (_) {}
+    }
     if (old != null) {
       try {
         await old.dispose();
@@ -320,45 +456,173 @@ class LocalAiProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Generates a grounded answer strictly separating Verified Moments, Skipped
-  /// Plans, and Estimated Bridges. Runs a post-check on small-model output so
-  /// Smart Mind NEVER hallucinates meals or claims a skipped plan happened.
+  static String _formatLocalDate(DateTime local) {
+    const wk = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${wk[local.weekday - 1]}, ${local.day} ${mo[local.month - 1]} ${local.year}';
+  }
+
+  static bool isLiveLocationQuery(String question) {
+    final q = question.toLowerCase().trim();
+    return q.contains('where am i') ||
+        q.contains('current location') ||
+        q.contains('my location') ||
+        q.contains('live location') ||
+        q.contains('right now') && (q.contains('where') || q.contains('location') || q.contains('kahan') || q.contains('kaha')) ||
+        q.contains('abhi kahan') ||
+        q.contains('abhi kaha') ||
+        q.contains('meri location') ||
+        q == 'location' ||
+        q == 'location?';
+  }
+
+  static bool _isGreetingOrMetaQuery(String q) {
+    return RegExp(r'^(hi|hello|hey|yo|namaste|hii+|helo|good morning|good afternoon|good evening|sup|what\s?up)\b')
+            .hasMatch(q) ||
+        q.contains('who are you') ||
+        q.contains('what can you do') ||
+        q.contains('how are you') ||
+        q == 'help' ||
+        (q.length < 36 && (q.contains('so bad') || q.contains('what is happening') || q.contains('i or you')));
+  }
+
+  static bool _isDateOrTimeQuery(String q) {
+    return q == 'date' ||
+        q == 'date?' ||
+        q == 'today' ||
+        q == 'today?' ||
+        q.contains('what date') ||
+        q.contains('which date') ||
+        q.contains('today\'s date') ||
+        q.contains('todays date') ||
+        q.contains('what is the date') ||
+        q.contains('aaj kya date') ||
+        q.contains('aaj konsi date') ||
+        q.contains('what day is it');
+  }
+
+  static bool _isPhotoContentQuery(String q) {
+    final mentionsPhoto = q.contains('photo') || q.contains('picture') || q.contains('pic') || q.contains('image');
+    if (!mentionsPhoto) return false;
+    return q.contains('seen') ||
+        q.contains('see ') ||
+        q.contains('see?') ||
+        q.contains('about') ||
+        q.contains('inside') ||
+        q.contains('show') ||
+        q.contains('describe') ||
+        q.contains('kya hai') ||
+        q.contains('look at') ||
+        q.contains('what did i take') ||
+        q.contains('what photos');
+  }
+
+  static bool _isBroadTimelineQuery(String q) {
+    return q.contains('summar') ||
+        q.contains('recap') ||
+        q.contains('overview') ||
+        q.contains('my day') ||
+        q.contains('today') ||
+        q.contains('my week') ||
+        q.contains('my trip') ||
+        q.contains('what did i do') ||
+        q.contains('place') ||
+        q.contains('where') ||
+        q.contains('visit') ||
+        q.contains('conflict') ||
+        q.contains('reality check') ||
+        q.contains('skip') ||
+        q.contains('cancel') ||
+        q.contains('inferred') ||
+        q.contains('estimated') ||
+        q.contains('travel');
+  }
+
+  /// Generates a strictly grounded answer separating Verified Moments, Skipped
+  /// Plans, and Estimated Bridges.
+  /// CRITICAL RULE: Whenever an Offline AI Brain (Smart / Deep / Genius Mind) is
+  /// activated, EVERY query — including greetings, date, live GPS, photo OCR &
+  /// unmatched queries — runs through the active AI Brain with verified facts
+  /// injected so it NEVER silently bypasses to Instant Brain!
   Stream<String> synthesizeAnswer({
     required String question,
     required QueryAnswer answer,
     required EngineConfig cfg,
     EngineResult? result,
+    String? liveGpsNote,
   }) async* {
     final myEpoch = ++_genEpoch;
     _generating = true;
     lastTokensPerSec = 0.0;
     notifyListeners();
     try {
-      final groundedFallback = _buildInstantAnswer(
-        question: question,
-        answer: answer,
-        cfg: cfg,
-        result: result,
-      );
+      await waitForPendingLoad();
+      if (myEpoch != _genEpoch) return;
+
+      final q = question.toLowerCase().trim();
+      final groundedFallback = liveGpsNote != null && liveGpsNote.isNotEmpty
+          ? liveGpsNote
+          : _buildInstantAnswer(
+              question: question,
+              answer: answer,
+              cfg: cfg,
+              result: result,
+            );
+
       final engine = _engine;
       if (engine == null) {
+        // User has Instant Brain selected (no local GGUF loaded).
         yield groundedFallback;
         return;
       }
 
-      // Build STRICTLY CHRONOLOGICAL, honesty-tagged facts (never reversed!)
-      final ctxBuf = StringBuffer();
+      // Active AI Brain IS loaded — inject strictly verified facts (device clock,
+      // live GPS fix, ML Kit photo OCR/vision tags, exact match status, full dates!)
+      final nowLocal = DateTime.now().toUtc().add(cfg.utcOffset);
+      final ctxBuf = StringBuffer()
+        ..writeln('CURRENT DEVICE DATE & TIME: ${_formatLocalDate(nowLocal)}, ${hhmm(nowLocal)}');
+
+      if (liveGpsNote != null && liveGpsNote.isNotEmpty) {
+        ctxBuf.writeln('LIVE ON-DEVICE GPS STATUS JUST CAPTURED: $liveGpsNote');
+      }
+
       final cancelledTitles = <String>[];
 
-      if (answer.focus != null && !question.toLowerCase().contains('summar')) {
+      // Inject real ML Kit OCR & scene vision details for photos whenever present
+      final photoSignals = (result?.events ?? const <Event>[])
+          .expand((e) => e.evidence)
+          .where((s) => s.type == SourceType.photo || s.type == SourceType.screenshot)
+          .toList();
+      if (photoSignals.isNotEmpty && (_isPhotoContentQuery(q) || photoSignals.any((s) => s.text.contains('Text:') || s.text.contains('Scene:')))) {
+        ctxBuf.writeln('ON-DEVICE PHOTO OCR & VISUAL LABELS (${photoSignals.length} photos):');
+        for (final pSig in photoSignals.take(6)) {
+          final pTime = pSig.tStart.add(cfg.utcOffset);
+          ctxBuf.writeln('  * ${_formatLocalDate(pTime)} ${hhmm(pTime)}: ${pSig.text}');
+        }
+      }
+
+      if (answer.focus == null &&
+          liveGpsNote == null &&
+          !_isBroadTimelineQuery(q) &&
+          !_isGreetingOrMetaQuery(q) &&
+          !_isDateOrTimeQuery(q) &&
+          !_isPhotoContentQuery(q)) {
+        ctxBuf.writeln(
+          'MATCH STATUS: No exact record matched "$question" in the user\'s timeline. '
+          'Tell the user honestly you could not find "$question" in their saved moments, and mention their latest verified moment below.',
+        );
+      }
+
+      if (answer.focus != null && !q.contains('summar')) {
         final f = answer.focus!;
-        final t0 = hhmm(f.start.add(cfg.utcOffset));
-        final t1 = hhmm(f.end.add(cfg.utcOffset));
+        final l0 = f.start.add(cfg.utcOffset);
+        final l1 = f.end.add(cfg.utcOffset);
+        final dStr = _formatLocalDate(l0);
         if (f.cancelled) {
           cancelledTitles.add(f.title.toLowerCase());
-          ctxBuf.writeln('- [SKIPPED — DID NOT HAPPEN] $t0–$t1: ${f.title} (cancelled by your message)');
+          ctxBuf.writeln('- [SKIPPED — DID NOT HAPPEN] $dStr, ${hhmm(l0)}–${hhmm(l1)}: ${f.title} (cancelled by your message)');
         } else {
-          ctxBuf.writeln('- [VERIFIED] $t0–$t1: ${f.title}${f.placeName != null ? ' at ${f.placeName}' : ''}');
+          ctxBuf.writeln('- [VERIFIED] $dStr, ${hhmm(l0)}–${hhmm(l1)}: ${f.title}${f.placeName != null ? ' at ${f.placeName}' : ''}');
           for (final s in f.observed.take(6)) {
             if (s.text.trim().isNotEmpty) {
               ctxBuf.writeln('  * ${hhmm(s.tStart.add(cfg.utcOffset))}: ${s.text}');
@@ -371,29 +635,31 @@ class LocalAiProvider extends ChangeNotifier {
           ? answer.items
           : (result != null ? buildTimeline(result) : const <TimelineItem>[]);
       for (final it in timeline.take(10)) {
-        final t0 = hhmm(it.start.add(cfg.utcOffset));
-        final t1 = hhmm(it.end.add(cfg.utcOffset));
+        final l0 = it.start.add(cfg.utcOffset);
+        final l1 = it.end.add(cfg.utcOffset);
+        final dStr = _formatLocalDate(l0);
         if (it.cancelled) {
           cancelledTitles.add(it.title.toLowerCase());
-          ctxBuf.writeln('- [SKIPPED — DID NOT HAPPEN] $t0–$t1: ${it.title}');
+          ctxBuf.writeln('- [SKIPPED — DID NOT HAPPEN] $dStr, ${hhmm(l0)}–${hhmm(l1)}: ${it.title}');
         } else if (it.layer == Layer.evidence) {
-          ctxBuf.writeln('- [VERIFIED] $t0–$t1: ${it.title} (${it.subtitle})');
+          ctxBuf.writeln('- [VERIFIED] $dStr, ${hhmm(l0)}–${hhmm(l1)}: ${it.title} (${it.subtitle})');
         } else {
-          ctxBuf.writeln('- [ESTIMATED BRIDGE — NOT DIRECTLY RECORDED] $t0–$t1: ${it.title}');
+          ctxBuf.writeln('- [ESTIMATED BRIDGE — NOT DIRECTLY RECORDED] $dStr, ${hhmm(l0)}–${hhmm(l1)}: ${it.title}');
         }
       }
 
-      final systemRules =
-          'You are Smriti, a strictly factual on-device memory companion. '
-          'Summarize or answer in 2-3 clear, warm sentences using ONLY the exact events, places, and times listed under TIMELINE. '
-          'NEVER invent meals (like dinner/lunch) or activities not listed. '
-          'NEVER say a [SKIPPED — DID NOT HAPPEN] event occurred — explicitly note it was skipped. '
+      const systemRules =
+          'You are Smriti, a warm, strictly factual on-device AI memory companion talking TO the user. '
+          'ALWAYS address the user as "you" (NEVER say "I visited" or "I went" — always say "You visited"). '
+          'Answer warmly and concisely in 2-3 clear sentences using ONLY the exact dates, live GPS, OCR text, places, and events explicitly listed in VERIFIED CONTEXT. '
+          'NEVER invent dates, months, meals (lunch/dinner), historical trivia, or visual guesses not in OCR/Scene labels. '
+          'NEVER claim a [SKIPPED — DID NOT HAPPEN] plan occurred — explicitly say it was skipped. '
           'Keep [ESTIMATED BRIDGE] items clearly labeled as estimated.';
 
-      final userPrompt = '''TIMELINE (chronological order):
+      final userPrompt = '''VERIFIED CONTEXT (exact device clock, live GPS, OCR & chronological timeline):
 $ctxBuf
-QUESTION: $question
-FACTUAL ANSWER:''';
+USER QUESTION: $question
+WARM FACTUAL REPLY TO USER:''';
 
       final sw = Stopwatch()..start();
       final fullBuf = StringBuffer();
@@ -402,12 +668,12 @@ FACTUAL ANSWER:''';
       await for (final chunk in session.create(
         [LlamaTextContent(userPrompt)],
         params: const GenerationParams(
-          temp: 0.15,
-          topK: 20,
+          temp: 0.14,
+          topK: 16,
           topP: 0.85,
           penalty: 1.15,
-          maxTokens: 130,
-          stopSequences: ['QUESTION:', 'TIMELINE', '\n\nUser:'],
+          maxTokens: 140,
+          stopSequences: ['USER QUESTION:', 'VERIFIED CONTEXT', '\n\nUser:'],
         ),
       )) {
         if (myEpoch != _genEpoch) return;
@@ -421,7 +687,7 @@ FACTUAL ANSWER:''';
         }
       }
 
-      // Post-generation hallucination & echo safety verification for small 360M weights
+      // Post-generation hallucination guard — if Pass 1 slipped, retry ONCE strictly on the SAME active AI Brain!
       final generated = fullBuf.toString().trim();
       if (hasHallucination(
         generated: generated,
@@ -429,10 +695,40 @@ FACTUAL ANSWER:''';
         cancelledTitles: cancelledTitles,
         question: question,
       )) {
-        yield '\u0000REPLACE:$groundedFallback';
+        final retryBuf = StringBuffer();
+        final strictSession = ChatSession(
+          engine,
+          systemPrompt:
+              'Rewrite the following verified facts in 2 warm, natural sentences addressing the user as "you". '
+              'Keep every date, time, and place 100% identical to the verified facts. Add nothing else.',
+        );
+        await for (final chunk in strictSession.create(
+          [LlamaTextContent('USER ASKED: $question\nVERIFIED FACTS:\n$groundedFallback\nNATURAL REPLY:')],
+          params: const GenerationParams(
+            temp: 0.0,
+            topK: 8,
+            topP: 0.80,
+            penalty: 1.12,
+            maxTokens: 120,
+            stopSequences: ['USER ASKED:', 'VERIFIED FACTS:'],
+          ),
+        )) {
+          if (myEpoch != _genEpoch) return;
+          final text = chunk.choices.firstOrNull?.delta.content;
+          if (text != null && text.isNotEmpty) retryBuf.write(text);
+        }
+        final retryText = retryBuf.toString().trim();
+        final retryClean = retryText.isNotEmpty &&
+            !hasHallucination(
+              generated: retryText,
+              contextText: '$ctxBuf\n$groundedFallback',
+              cancelledTitles: cancelledTitles,
+              question: question,
+            );
+        yield '\u0000REPLACE:${retryClean ? retryText : groundedFallback}';
       }
     } catch (_) {
-      yield _buildInstantAnswer(question: question, answer: answer, cfg: cfg, result: result);
+      yield '\u0000REPLACE:${(liveGpsNote != null && liveGpsNote.isNotEmpty) ? liveGpsNote : _buildInstantAnswer(question: question, answer: answer, cfg: cfg, result: result)}';
     } finally {
       if (myEpoch == _genEpoch) {
         _generating = false;
@@ -441,9 +737,8 @@ FACTUAL ANSWER:''';
     }
   }
 
-  /// Deterministic hallucination & echo safety check for small on-device LLMs.
-  /// Catches invented meals/workouts, question-echoing on Hinglish prompts, and
-  /// false claims that a skipped plan happened.
+  /// Deterministic hallucination, invented-month, pronoun & photo-lie safety guard
+  /// protecting all local weights (SmolLM2 360M, Qwen2.5 0.5B, Qwen2.5 1.5B).
   @visibleForTesting
   static bool hasHallucination({
     required String generated,
@@ -452,7 +747,7 @@ FACTUAL ANSWER:''';
     String question = '',
   }) {
     final trimmed = generated.trim();
-    if (trimmed.length < 28) return true;
+    if (trimmed.length < 10) return true;
     final genLower = trimmed.toLowerCase();
     final qClean = question.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\s]'), '').trim();
     final gClean = genLower.replaceAll(RegExp(r'[^a-z0-9\s]'), '').trim();
@@ -460,6 +755,46 @@ FACTUAL ANSWER:''';
       return true;
     }
     final ctxLower = contextText.toLowerCase();
+
+    // Catch first-person confusion ("I visited Pitampura" instead of "You visited Pitampura")
+    if (RegExp(r'(^|[.!?]\s+)i\s+(visited|went|took|attended|saw|had|skipped)\b').hasMatch(genLower)) {
+      return true;
+    }
+
+    // Catch robotic prompt leakage / meta-refusal babble
+    const roboticPhrases = [
+      'no explicit mentions of',
+      'based on the given timeline',
+      'the timeline indicates',
+      'visually appealing',
+      'captured scenes',
+      'brief period of observation',
+    ];
+    if (roboticPhrases.any(genLower.contains)) {
+      return true;
+    }
+
+    // Catch invented months (e.g. Qwen guessing "May 14th" when May is NOT in context!)
+    const months = [
+      ('january', 'jan'),
+      ('february', 'feb'),
+      ('march', 'mar'),
+      ('april', 'apr'),
+      ('may', 'may'),
+      ('june', 'jun'),
+      ('july', 'jul'),
+      ('august', 'aug'),
+      ('september', 'sep'),
+      ('october', 'oct'),
+      ('november', 'nov'),
+      ('december', 'dec'),
+    ];
+    for (final (fullM, shortM) in months) {
+      if (RegExp('\\b($fullM|$shortM)\\b').hasMatch(genLower) &&
+          !RegExp('\\b($fullM|$shortM)\\b').hasMatch(ctxLower)) {
+        return true;
+      }
+    }
 
     const forbiddenIfAbsent = [
       ('dinner', 'dinner'),
@@ -497,6 +832,127 @@ FACTUAL ANSWER:''';
       }
     }
     return false;
+  }
+
+  /// Generates a crisp, strictly factual on-device AI analysis over a SINGLE moment
+  /// (whether dropped manually as Voice/Note/Check-In/Doc/Photo OR auto-fetched!).
+  /// Uses the active local LLM when loaded (with hallucination guard) or instant factual analysis.
+  Stream<String> analyzeSingleMoment({
+    required Event ev,
+    required EngineConfig cfg,
+  }) async* {
+    final myEpoch = ++_genEpoch;
+    _generating = true;
+    notifyListeners();
+    try {
+      final offset = cfg.utcOffset;
+      final l0 = ev.start.add(offset);
+      final dateStr = _formatLocalDate(l0);
+      final fallback = buildInstantMomentAnalysis(ev, dateStr, offset);
+      final engine = _engine;
+      if (engine == null) {
+        yield fallback;
+        return;
+      }
+
+      final ctxBuf = StringBuffer()
+        ..writeln('DATE: $dateStr, ${hhmm(l0)}–${hhmm(ev.end.add(offset))}')
+        ..writeln('MOMENT: ${ev.title}${ev.cancelled ? ' [SKIPPED — DID NOT HAPPEN]' : ''}')
+        ..writeln('PLACE: ${ev.placeName ?? 'Not tagged'}')
+        ..writeln('PROOF SCORE: ${(ev.confidence * 100).round()}% (${ev.evidence.length} signals)');
+      for (final s in ev.evidence.take(8)) {
+        ctxBuf.writeln('- [${s.type.name}] ${hhmm(s.tStart.add(offset))}: ${s.text}');
+      }
+
+      const sysRules =
+          'You are Smriti, an on-device personal memory analyst talking TO the user ("you"). '
+          'Write a crisp, insightful 2-sentence analysis summarizing what happened in this specific moment, '
+          'highlighting key details (text read via OCR, voice note, document, place, or message) using ONLY the listed facts. '
+          'Never invent extra details, dates, meals, or visual guesses not in the record.';
+
+      final prompt = '''RECORD:
+$ctxBuf
+CONCISE AI ANALYSIS FOR USER:''';
+
+      final full = StringBuffer();
+      final session = ChatSession(engine, systemPrompt: sysRules);
+      await for (final chunk in session.create(
+        [LlamaTextContent(prompt)],
+        params: const GenerationParams(
+          temp: 0.15,
+          topK: 16,
+          topP: 0.85,
+          penalty: 1.15,
+          maxTokens: 110,
+          stopSequences: ['RECORD:', '\n\nUser:'],
+        ),
+      )) {
+        if (myEpoch != _genEpoch) return;
+        final text = chunk.choices.firstOrNull?.delta.content;
+        if (text != null && text.isNotEmpty) {
+          full.write(text);
+          yield text;
+        }
+      }
+
+      if (hasHallucination(
+        generated: full.toString().trim(),
+        contextText: ctxBuf.toString(),
+        cancelledTitles: ev.cancelled ? [ev.title.toLowerCase()] : const [],
+      )) {
+        yield '\u0000REPLACE:$fallback';
+      }
+    } catch (_) {
+      final offset = cfg.utcOffset;
+      yield '\u0000REPLACE:${buildInstantMomentAnalysis(ev, _formatLocalDate(ev.start.add(offset)), offset)}';
+    } finally {
+      if (myEpoch == _genEpoch) {
+        _generating = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Instant zero-hallucination AI Analysis tailored to ALL 8 signal types (Voice, Note,
+  /// Check-In, Document/PDF/PPT, Photo/OCR, Message, Calendar, App Activity).
+  static String buildInstantMomentAnalysis(Event ev, String dateStr, Duration offset) {
+    final pct = (ev.confidence * 100).round();
+    final placeBit = ev.placeName != null ? ' at ${ev.placeName}' : '';
+    if (ev.cancelled) {
+      return 'Reality Check ($dateStr): Calendar scheduled "${ev.title}"$placeBit, but later evidence confirmed it was skipped.';
+    }
+    final ocrReads = ev.observed
+        .map((e) => e.text)
+        .where((t) => t.contains('Reads:') || t.contains('Scene:'))
+        .toList();
+    if (ocrReads.isNotEmpty) {
+      return 'AI Vision ($dateStr$placeBit): ${ocrReads.first}';
+    }
+    final voice = ev.evidence.where((e) => e.type == SourceType.voiceNote).firstOrNull;
+    if (voice != null) {
+      return 'AI Voice Note ($dateStr$placeBit): Recorded "${voice.text}" ($pct% heuristic proof) — playable directly on your timeline & searchable in Ask.';
+    }
+    final doc = ev.evidence.where((e) => e.type == SourceType.document).firstOrNull;
+    if (doc != null) {
+      return 'AI Document ($dateStr$placeBit): Linked "${doc.text}" — indexed privately on-device; tap to open in your preferred viewer.';
+    }
+    final msg = ev.evidence.where((e) => e.type == SourceType.message).firstOrNull;
+    if (msg != null) {
+      final snippet = msg.text.length > 90 ? '${msg.text.substring(0, 90)}…' : msg.text;
+      return 'AI Note & Message ($dateStr$placeBit): "$snippet" — cross-checked against your schedule for Reality Checks.';
+    }
+    final appEv = ev.evidence.where((e) => e.type == SourceType.appActivity).firstOrNull;
+    if (appEv != null) {
+      return 'AI App Activity ($dateStr): Logged "${appEv.text}" — stitched chronologically with nearby moments.';
+    }
+    final mediaCnt = ev.evidence.where((e) => e.type == SourceType.photo || e.type == SourceType.screenshot).length;
+    if (mediaCnt > 0) {
+      return 'AI Photo Cluster ($dateStr$placeBit): Grouped $mediaCnt photo${mediaCnt == 1 ? '' : 's'} ($pct% proof) — tap any thumbnail to zoom & run on-device OCR.';
+    }
+    if (ev.evidence.any((e) => e.type == SourceType.location)) {
+      return 'AI Place Visit ($dateStr): Verified stop${placeBit.isEmpty ? '' : placeBit} ($pct% heuristic proof · ${ev.evidence.length} signal${ev.evidence.length == 1 ? '' : 's'}).';
+    }
+    return 'AI Schedule & Record ($dateStr$placeBit): "${ev.title}" logged with $pct% heuristic clarity across ${ev.evidence.length} signal${ev.evidence.length == 1 ? '' : 's'}.';
   }
 
   /// Generates a crisp day or trip story summary with strict grounding & guard.
@@ -588,18 +1044,63 @@ FACTUAL RECAP:''';
   }) {
     final q = question.toLowerCase().trim();
     final offset = cfg.utcOffset;
+    final nowLocal = DateTime.now().toUtc().add(offset);
     final events = result?.events ?? const <Event>[];
     final inferred = result?.inferred ?? const <InferredEvent>[];
     final conflicts = result?.conflicts ?? const <Conflict>[];
 
-    if (RegExp(r'^(hi|hello|hey|yo|namaste|good morning|good evening|sup)\b').hasMatch(q) ||
-        q.contains('who are you') ||
-        q.contains('what can you do') ||
-        q == 'help') {
-      return 'Hey! I\'m Smriti, your private memory vault. Right now I\'ve stitched together '
-          '${events.length} verified moments, ${inferred.length} estimated bridges, and '
-          '${conflicts.length} reality checks right on your phone.\n\n'
-          'Ask me anything — like "What happened at my college presentation?", "Where have I been?", or "Did any plans change?"';
+    if (_isGreetingOrMetaQuery(q)) {
+      final latestPlace = events.where((e) => !e.cancelled && e.placeName != null).lastOrNull;
+      final placeBit = latestPlace != null
+          ? ' Your latest recorded stop is ${latestPlace.placeName} (${hhmm(latestPlace.start.add(offset))}).'
+          : '';
+      return 'Hey! I\'m Smriti, your private on-device memory assistant. Today is ${_formatLocalDate(nowLocal)}.'
+          '$placeBit\n\n'
+          'I\'ve woven ${events.length} verified moment${events.length == 1 ? '' : 's'}'
+          '${inferred.isNotEmpty ? ' and ${inferred.length} estimated bridge${inferred.length == 1 ? '' : 's'}' : ''} on your phone. '
+          'Ask me "Where am I right now?", "Summarize today", or "Places I visited"!';
+    }
+
+    if (_isDateOrTimeQuery(q)) {
+      final uniqueDays = events
+          .map((e) => _formatLocalDate(e.start.add(offset)))
+          .toSet()
+          .take(5)
+          .join(' · ');
+      return 'Today is ${_formatLocalDate(nowLocal)} (${hhmm(nowLocal)}).\n\n'
+          '${uniqueDays.isNotEmpty ? 'Your saved timeline covers: $uniqueDays.' : 'No moments saved yet — sync your phone to begin your timeline!'}';
+    }
+
+    if (_isPhotoContentQuery(q)) {
+      final photoEvents = events
+          .where((e) => e.evidence.any((s) => s.type == SourceType.photo || s.type == SourceType.screenshot))
+          .toList();
+      if (photoEvents.isEmpty) {
+        return 'I don\'t see any synced photos in your timeline yet. Tap Sync in Vault to weave your last 24h gallery photos with on-device OCR & Vision!';
+      }
+      final scannedInsights = <String>[];
+      for (final ev in photoEvents) {
+        final d = _formatLocalDate(ev.start.add(offset));
+        for (final s in ev.evidence) {
+          if (s.text.contains('Reads:') || s.text.contains('Scene:')) {
+            scannedInsights.add('• $d, ${hhmm(s.tStart.add(offset))} — ${s.text}');
+          }
+        }
+      }
+      if (scannedInsights.isNotEmpty) {
+        return 'Here\'s what Smriti\'s on-device OCR & Vision read and spotted inside your photos:\n\n'
+            '${scannedInsights.take(5).join('\n')}\n\n'
+            'Tap any Verified Moment card below to open the full-screen photo preview.';
+      }
+      final summary = photoEvents.take(4).map((e) {
+        final cnt = e.evidence.where((s) => s.type == SourceType.photo || s.type == SourceType.screenshot).length;
+        final d = _formatLocalDate(e.start.add(offset));
+        final p = e.placeName != null ? ' at ${e.placeName}' : '';
+        return '• $d, ${hhmm(e.start.add(offset))} — ${e.title} ($cnt photo${cnt == 1 ? '' : 's'}$p)';
+      }).join('\n');
+      return 'These photos haven\'t been scanned by on-device OCR yet (I never guess what\'s inside unscanned images!). '
+          'Metadata recorded:\n\n$summary\n\n'
+          'Tap any photo thumbnail on Story to preview & run on-device OCR + Vision right now.';
     }
 
     if (q.contains('location') ||
@@ -708,9 +1209,10 @@ FACTUAL RECAP:''';
 
     if (events.isNotEmpty) {
       final latest = events.last;
-      return 'I couldn\'t spot an exact match for "$question" across your ${events.length} moments. '
-          'Your latest verified moment is "${latest.title}" (${hhmm(latest.start.add(offset))}). '
-          'Try asking about a place, a day, a skipped plan, or tap a quick suggestion below!';
+      final latestDate = _formatLocalDate(latest.start.add(offset));
+      return 'I couldn\'t find anything matching "$question" in your saved timeline (${events.length} verified moment${events.length == 1 ? '' : 's'}). '
+          'Your latest verified moment is "${latest.title}" on $latestDate at ${hhmm(latest.start.add(offset))}.\n\n'
+          'I only answer from verified facts on your phone — try asking "Where am I right now?", "Summarize today", or "Places I visited".';
     }
     return 'Your memory vault is ready — sync your photos & calendar or capture a quick voice note to start asking!';
   }
@@ -742,6 +1244,7 @@ FACTUAL RECAP:''';
 
   @override
   void dispose() {
+    _bgPollTimer?.cancel();
     for (final t in _cancelTokens.values) {
       t.cancel();
     }

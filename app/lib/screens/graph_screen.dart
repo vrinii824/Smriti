@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
 import '../ui/widgets/fractured_card.dart';
 import '../ui/widgets/orbit_graph.dart';
+import '../ui/widgets/spotlight_anchors.dart';
 import 'event_detail_screen.dart';
 
 enum _GalaxySheetTab { moments, checks, places }
@@ -24,7 +26,7 @@ class GraphScreen extends StatefulWidget {
 }
 
 class _GraphScreenState extends State<GraphScreen> {
-  int _dayIndex = 0;
+  int? _dayIndex;
   _GalaxySheetTab _sheetTab = _GalaxySheetTab.moments;
   final _sheetCtrl = DraggableScrollableController();
   bool _sheetExpanded = false;
@@ -90,6 +92,12 @@ class _GraphScreenState extends State<GraphScreen> {
     return DateTime.utc(l.year, l.month, l.day);
   }
 
+  String _shortDayLabel(DateTime d) {
+    const wk = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${wk[d.weekday - 1]} ${d.day} ${mo[d.month - 1]}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<LifeCacheProvider>();
@@ -112,7 +120,8 @@ class _GraphScreenState extends State<GraphScreen> {
 
     final offset = state.config.utcOffset;
     final days = res.events.map((e) => _localDay(e.start, offset)).toSet().toList()..sort();
-    final idx = _dayIndex.clamp(0, days.length - 1);
+    // Default to the LATEST (today's) day instead of oldest!
+    final idx = (_dayIndex ?? (days.length - 1)).clamp(0, days.length - 1);
     final selectedDay = days[idx];
 
     final dayEvents = res.events.where((e) => _localDay(e.start, offset) == selectedDay).toList();
@@ -142,7 +151,7 @@ class _GraphScreenState extends State<GraphScreen> {
         ? switch (_sheetTab) {
             _GalaxySheetTab.moments => '$verifiedDayCount verified · ${dayInferred.length} estimated on this day',
             _GalaxySheetTab.checks => activeChecks > 0
-                ? '$activeChecks awaiting your call · tap to confirm what happened'
+                ? '$activeChecks awaiting your call · tap to confirm'
                 : 'All plans, photos & places agree cleanly',
             _GalaxySheetTab.places => '${sortedPlaces.length} verified places woven into your Story',
           }
@@ -248,7 +257,7 @@ class _GraphScreenState extends State<GraphScreen> {
                             final d = days[i];
                             return ChoiceChip(
                               visualDensity: VisualDensity.compact,
-                              label: Text('Day ${i + 1} (${d.day}/${d.month})', style: const TextStyle(fontSize: 11.5)),
+                              label: Text(_shortDayLabel(d), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
                               selected: i == idx,
                               onSelected: (_) => setState(() => _dayIndex = i),
                             );
@@ -256,6 +265,7 @@ class _GraphScreenState extends State<GraphScreen> {
                         ),
                       ),
                     Expanded(
+                      key: SpotlightAnchors.galaxyCanvas,
                       child: OrbitGraph(
                         events: dayEvents,
                         inferred: dayInferred,
@@ -316,6 +326,7 @@ class _GraphScreenState extends State<GraphScreen> {
                             ),
                             const SizedBox(height: 11),
                             Row(
+                              key: SpotlightAnchors.galaxyDrawerTabs,
                               children: [
                                 _sheetPill('Moments', _GalaxySheetTab.moments, HelixTokens.evidence),
                                 const SizedBox(width: 6),
@@ -381,7 +392,7 @@ class _GraphScreenState extends State<GraphScreen> {
                                               ),
                                             ),
                                             Text(
-                                              '${hhmm(ev.start.add(offset))}–${hhmm(ev.end.add(offset))}'
+                                              '${_shortDayLabel(_localDay(ev.start, offset))} · ${hhmm(ev.start.add(offset))}–${hhmm(ev.end.add(offset))}'
                                               '${ev.placeName != null ? ' · ${ev.placeName}' : ''}',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -492,8 +503,16 @@ class _GraphScreenState extends State<GraphScreen> {
                                   conflict: c,
                                   acknowledged: state.acknowledgedConflicts.contains(c.id),
                                   liteMode: state.liteVisuals,
-                                  onConfirmAuto: () => state.acknowledgeConflict(c.id),
-                                  onToggleOverride: () => state.toggleConflictOverride(c.id),
+                                  onConfirmAuto: () {
+                                    HapticFeedback.selectionClick();
+                                    state.acknowledgeConflict(c.id);
+                                    state.markJourneyStep('check');
+                                  },
+                                  onToggleOverride: () {
+                                    HapticFeedback.selectionClick();
+                                    state.toggleConflictOverride(c.id);
+                                    state.markJourneyStep('check');
+                                  },
                                 ),
                                 const SizedBox(height: 10),
                               ],

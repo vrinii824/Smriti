@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
 
-/// Signature geometric emblem for SMRITI — glowing faceted crystal prism lens
-/// symbolizing scattered light signals converging into one verified truth.
+/// Signature emblem for SMRITI — luminous 3D crystal prism jewel with
+/// emerald/cyan orbital rings, falling back gracefully to a custom vector
+/// prism if the asset is unavailable in isolated test harnesses.
 class SmritiEmblem extends StatelessWidget {
   final double size;
   final bool showGlow;
@@ -14,19 +15,68 @@ class SmritiEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderW = (size * 0.042).clamp(1.2, 2.8);
     return RepaintBoundary(
       child: SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(painter: _EmblemPainter(showGlow: showGlow)),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (showGlow)
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: HelixTokens.accent.withValues(alpha: 0.36),
+                      blurRadius: (size * 0.42).clamp(8.0, 32.0),
+                      spreadRadius: size * 0.04,
+                    ),
+                    BoxShadow(
+                      color: HelixTokens.evidence.withValues(alpha: 0.20),
+                      blurRadius: (size * 0.28).clamp(6.0, 22.0),
+                    ),
+                  ],
+                ),
+              ),
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF060B18),
+                border: Border.all(
+                  color: HelixTokens.accent.withValues(alpha: 0.55),
+                  width: borderW,
+                ),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/smriti_crystal_icon.png',
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => CustomPaint(
+                    size: Size(size, size),
+                    painter: _EmblemFallbackPainter(showGlow: showGlow),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _EmblemPainter extends CustomPainter {
+class _EmblemFallbackPainter extends CustomPainter {
   final bool showGlow;
-  const _EmblemPainter({required this.showGlow});
+  const _EmblemFallbackPainter({required this.showGlow});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -42,13 +92,12 @@ class _EmblemPainter extends CustomPainter {
             colors: [
               HelixTokens.accent.withValues(alpha: 0.36),
               HelixTokens.accentIndigo.withValues(alpha: 0.12),
-              Colors.transparent,
+              HelixTokens.accentIndigo.withValues(alpha: 0.0),
             ],
           ).createShader(Rect.fromCircle(center: c, radius: r * 1.15)),
       );
     }
 
-    // Outer obsidian badge ring
     canvas.drawCircle(
       c,
       r,
@@ -76,7 +125,6 @@ class _EmblemPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
 
-    // Inner diamond crystal prism
     final pr = r * 0.56;
     final diamond = Path()
       ..moveTo(c.dx, c.dy - pr)
@@ -95,7 +143,6 @@ class _EmblemPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: c, radius: pr)),
     );
 
-    // Specular inner facet
     final topFacet = Path()
       ..moveTo(c.dx, c.dy - pr)
       ..lineTo(c.dx + pr * 0.78, c.dy)
@@ -104,12 +151,18 @@ class _EmblemPainter extends CustomPainter {
       ..close();
     canvas.drawPath(topFacet, Paint()..color = Colors.white.withValues(alpha: 0.28));
 
-    // Orbiting memory spark dot
-    final sparkAngle = -math.pi / 4;
-    final sparkPos = Offset(c.dx + math.cos(sparkAngle) * r * 0.78, c.dy + math.sin(sparkAngle) * r * 0.78);
-    canvas.drawCircle(sparkPos, (size.width * 0.075).clamp(2.0, 6.0), Paint()..color = Colors.white);
+    const sparkAngle = -math.pi / 4;
+    final sparkPos = Offset(
+      c.dx + math.cos(sparkAngle) * r * 0.78,
+      c.dy + math.sin(sparkAngle) * r * 0.78,
+    );
+    canvas.drawCircle(
+      sparkPos,
+      (size.width * 0.075).clamp(2.0, 6.0),
+      Paint()..color = Colors.white,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _EmblemPainter old) => old.showGlow != showGlow;
+  bool shouldRepaint(covariant _EmblemFallbackPainter old) => old.showGlow != showGlow;
 }

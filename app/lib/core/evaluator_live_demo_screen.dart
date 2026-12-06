@@ -1,8 +1,10 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
 import 'evaluator_mode.dart';
 
@@ -62,57 +64,49 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
     with TickerProviderStateMixin {
   late final AnimationController _stageCtrl;
   late final AnimationController _enterCtrl;
+  late final AnimationController _sceneFillCtrl;
   late final List<DemoSceneSpec> _scenes;
   int _index = 0;
   bool _autoPlay = true;
-  Timer? _autoTimer;
 
   @override
   void initState() {
     super.initState();
     _scenes = _scenesFor(widget.item.topic);
-    _stageCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 7));
+    // Live Demo Theater ALWAYS animates smoothly so tapping any `i` button shows a living cinema!
+    _stageCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
     _enterCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward();
-    if (!widget.liteMode) {
-      _stageCtrl.repeat();
+    _sceneFillCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 5))
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted && _autoPlay && _scenes.length > 1) {
+          _jumpTo((_index + 1) % _scenes.length, haptic: false);
+        }
+      });
+    if (_scenes.length > 1) {
+      _sceneFillCtrl.forward();
     } else {
-      _stageCtrl.value = 0.45;
-    }
-    _scheduleAuto();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final staticMode = widget.liteMode || MediaQuery.disableAnimationsOf(context);
-    if (staticMode && _stageCtrl.isAnimating) {
-      _stageCtrl.stop();
-      _stageCtrl.value = 0.45;
-    } else if (!staticMode && !_stageCtrl.isAnimating) {
-      _stageCtrl.repeat();
+      _sceneFillCtrl.value = 1.0;
     }
   }
 
-  void _scheduleAuto() {
-    _autoTimer?.cancel();
-    if (!_autoPlay || _scenes.length <= 1) return;
-    _autoTimer = Timer(const Duration(seconds: 5), () {
-      if (!mounted) return;
-      _jumpTo((_index + 1) % _scenes.length);
-    });
-  }
-
-  void _jumpTo(int next) {
+  void _jumpTo(int next, {bool haptic = true}) {
+    if (haptic) HapticFeedback.selectionClick();
     setState(() => _index = next.clamp(0, _scenes.length - 1));
     _enterCtrl
       ..reset()
       ..forward();
-    _scheduleAuto();
+    _stageCtrl
+      ..reset()
+      ..repeat();
+    _sceneFillCtrl.reset();
+    if (_autoPlay && _scenes.length > 1) {
+      _sceneFillCtrl.forward();
+    }
   }
 
   @override
   void dispose() {
-    _autoTimer?.cancel();
+    _sceneFillCtrl.dispose();
     _stageCtrl.dispose();
     _enterCtrl.dispose();
     super.dispose();
@@ -203,7 +197,7 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
             DemoSceneSpec(
               tag: 'DETECTOR 1 · CANCELLED PLAN',
               title: 'Message Beats Outdated Calendar',
-              caption: 'Calendar says 18:30 Gym, but 17:45 text says "Skipping gym tonight" → struck through automatically.',
+              caption: 'Calendar says 18:30 Gym, but 18:22 text says "Skipping gym tonight" → struck through automatically.',
               telemetry: 'TRUST: USER > OBSERVED > MSG > CAL',
               accent: HelixTokens.conflict,
               kind: DemoStageKind.realityCheckHeal,
@@ -385,8 +379,15 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: () {
+                      HapticFeedback.selectionClick();
                       setState(() => _autoPlay = !_autoPlay);
-                      _scheduleAuto();
+                      if (_autoPlay) {
+                        _stageCtrl.repeat();
+                        _sceneFillCtrl.forward();
+                      } else {
+                        _stageCtrl.stop();
+                        _sceneFillCtrl.stop();
+                      }
                     },
                     icon: Icon(_autoPlay ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
                   ),
@@ -398,7 +399,7 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
                 ],
               ),
 
-              // Scene progress pills
+              // Smooth live-filling story progress pills
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -406,11 +407,23 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
                     Expanded(
                       child: GestureDetector(
                         onTap: () => _jumpTo(i),
-                        child: Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(4),
-                            color: i == _index ? scene.accent : Colors.white.withValues(alpha: 0.16),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Container(
+                            height: 4,
+                            color: Colors.white.withValues(alpha: 0.16),
+                            child: i < _index
+                                ? ColoredBox(color: scene.accent)
+                                : i == _index
+                                    ? AnimatedBuilder(
+                                        animation: _sceneFillCtrl,
+                                        builder: (_, _) => FractionallySizedBox(
+                                          alignment: Alignment.centerLeft,
+                                          widthFactor: _sceneFillCtrl.value.clamp(0.0, 1.0),
+                                          child: ColoredBox(color: scene.accent),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
                           ),
                         ),
                       ),
@@ -550,8 +563,15 @@ class _EvaluatorLiveDemoScreenState extends State<EvaluatorLiveDemoScreen>
                         foregroundColor: HelixTokens.bgVoid,
                       ),
                       onPressed: () {
+                        HapticFeedback.selectionClick();
                         Navigator.of(context).pop();
-                        widget.onTryLive?.call();
+                        if (widget.onTryLive != null) {
+                          widget.onTryLive!();
+                        } else {
+                          try {
+                            context.read<LifeCacheProvider>().requestTabJump(widget.item.tabIndex);
+                          } catch (_) {}
+                        }
                       },
                       icon: const Icon(Icons.bolt_rounded, size: 18),
                       label: const Text('Try Live in App', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -826,7 +846,7 @@ class _LiveDemoStagePainter extends CustomPainter {
         final lBox = RRect.fromRectAndRadius(Rect.fromCenter(center: leftDst, width: size.width * 0.36, height: 52), const Radius.circular(14));
         canvas.drawRRect(lBox, Paint()..color = HelixTokens.evidence.withValues(alpha: 0.18));
         canvas.drawRRect(lBox, Paint()..style = PaintingStyle.stroke..color = HelixTokens.evidenceGlow..strokeWidth = 1.6);
-        _drawLabel(canvas, '✓ VERIFIED\nSkipped @ 17:45', leftDst, 9.8, HelixTokens.evidenceGlow);
+        _drawLabel(canvas, '✓ VERIFIED\nSkipped @ 18:22', leftDst, 9.8, HelixTokens.evidenceGlow);
 
         final rBox = RRect.fromRectAndRadius(Rect.fromCenter(center: rightDst, width: size.width * 0.36, height: 52), const Radius.circular(14));
         canvas.drawRRect(rBox, Paint()..color = HelixTokens.inferred.withValues(alpha: 0.14));

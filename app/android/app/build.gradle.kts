@@ -44,12 +44,23 @@ android {
 
     packaging {
         jniLibs {
-            keepDebugSymbols += listOf("**/*.so")
+            useLegacyPackaging = true
+            excludes += listOf("lib/x86_64/**", "lib/armeabi-v7a/**", "lib/x86/**")
+            keepDebugSymbols += listOf(
+                "**/libggml*.so",
+                "**/libllama*.so",
+                "**/libmtmd*.so",
+                "**/libllamadart*.so",
+            )
         }
     }
 
     buildTypes {
         release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             ndk {
                 debugSymbolLevel = "NONE"
             }
@@ -70,4 +81,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // 100% on-device bundled ML Kit OCR & Visual Scene Labeling (works offline in Airplane Mode!)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:image-labeling:17.0.9")
 }

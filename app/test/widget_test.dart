@@ -8,6 +8,7 @@ import 'package:lifecache_app/screens/cinematic_intro_screen.dart';
 import 'package:lifecache_app/screens/day_film_screen.dart';
 import 'package:lifecache_app/screens/event_detail_screen.dart';
 import 'package:lifecache_app/screens/share_card_sheet.dart';
+import 'package:lifecache_app/screens/walkthrough_guide_sheet.dart';
 import 'package:lifecache_app/state/lifecache_provider.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 
@@ -39,7 +40,8 @@ void _assertNoConsumerJargon(WidgetTester tester, String screenName) {
 }
 
 void main() {
-  testWidgets('1. 18s 4-Act Cinematic Premiere steps cleanly & skips with zero errors', (tester) async {
+  testWidgets('1. Auto-playing Movie Premiere (zero Next buttons), Launch Awakening & Smriti Locked cinema',
+      (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -50,14 +52,42 @@ void main() {
         home: CinematicIntroScreen(onComplete: () => done = true),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('ACT I'), findsOneWidget);
-    await tester.tap(find.textContaining('Next Act'));
-    await tester.pump(const Duration(milliseconds: 600));
+    // Must have ZERO manual "Next Act" buttons — plays automatically like a movie!
+    expect(find.textContaining('Next Act'), findsNothing);
+    // Auto-advances smoothly to ACT II without tapping anything!
+    await tester.pump(const Duration(milliseconds: 3100));
     expect(find.textContaining('ACT II'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pump();
     expect(done, isTrue);
+
+    // 2nd-launch-onwards 2.15s Crystal Awakening Cinema completes automatically
+    var launchDone = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SmritiLaunchCinema(onFinished: () => launchDone = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text('S M R I T I'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(launchDone, isTrue);
+
+    // Animated "Smriti Locked" screen (NOT "Smriti Vault Locked"!)
+    var unlocked = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SmritiLockScreen(onUnlock: () => unlocked = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Smriti Locked'), findsOneWidget);
+    expect(find.text('Smriti Vault Locked'), findsNothing);
+    await tester.tap(find.text('Unlock Smriti'));
+    await tester.pump();
+    expect(unlocked, isTrue);
   });
 
   testWidgets('2. Narrow phone (360x780) end-to-end flow + Automated NO-JARGON Audit across all 4 consumer tabs',
@@ -205,7 +235,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.byType(DayFilmScreen), findsOneWidget);
     expect(find.text('Share Day Story'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(
+      find.descendant(of: find.byType(DayFilmScreen), matching: find.byIcon(Icons.close_rounded)),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
   });
@@ -231,29 +263,44 @@ void main() {
     }
     expect(find.text('7/7 Complete'), findsOneWidget);
 
-    // Open 20-Step Guided Walkthrough
+    // Launch Live 20-Step Interactive App Walkthrough (switches real tabs live!)
     await tester.tap(find.byTooltip('20-Step Guided Tour'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('1 / 20'), findsOneWidget);
-    await tester.tap(find.text('Next Step'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('2 / 20'), findsOneWidget);
-    Navigator.of(tester.element(find.text('2 / 20'))).pop();
     await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('1/20'), findsOneWidget);
+    await tester.tap(find.text('Next (1/20)'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('2/20'), findsOneWidget);
+    // Jump live to Ask AI chapter (Step 7/20) and verify real tab switch
+    await tester.tap(
+      find.descendant(of: find.byType(AppWalkthroughOverlay), matching: find.text('Ask AI')),
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('7/20'), findsOneWidget);
+    // Exit live tour cleanly
+    await tester.tap(find.byTooltip('Exit Tour'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(provider.walkthroughActive, isFalse);
 
-    // Open EVAL X/12 Command Center AND verify tapping a feature row actually opens its Origin Story Sheet!
+    // Open EVAL X/12 Command Center -> tap feature row -> Origin Story -> tap Watch Live Demo -> Live Demo Theater!
     await tester.tap(find.textContaining('EVAL '));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('SNH-AD-05 Judge Command Center'), findsOneWidget);
     await tester.tap(find.text('Living Story Reconstruction'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('WHY WE BUILT THIS (ORIGIN STORY)'), findsOneWidget);
     expect(provider.testedEvalTopics.contains('storyReconstruction'), isTrue);
-    Navigator.of(tester.element(find.text('WHY WE BUILT THIS (ORIGIN STORY)'))).pop();
+    await tester.tap(find.text('Watch Live Demo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('LIVE DEMO THEATER'), findsOneWidget);
+    // Close Live Demo Theater cleanly
+    await tester.tap(
+      find.descendant(of: find.byType(EvaluatorLiveDemoScreen), matching: find.byIcon(Icons.close_rounded)),
+    );
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
     // Chaos test: 400-char emoji query in Ask + manual memory + audit export
@@ -326,6 +373,37 @@ void main() {
       ),
       isFalse,
     );
+    // Must CATCH invented month ("May 14th" when context only has Dec/Nov)!
+    expect(
+      LocalAiProvider.hasHallucination(
+        generated: 'Therefore, the date was likely May 14th based on your morning story.',
+        contextText: 'CURRENT DEVICE DATE & TIME: Sun, 6 Dec 2026, 10:25\n- [VERIFIED] Sun, 6 Dec 2026, 09:48: Visit to Pitampura, Delhi',
+        cancelledTitles: const [],
+      ),
+      isTrue,
+    );
+    // Must CATCH first-person narration slip ("I visited Pitampura")!
+    expect(
+      LocalAiProvider.hasHallucination(
+        generated: 'I visited Pitampura in Delhi at 09:48 during your morning check-in.',
+        contextText: 'CURRENT DEVICE DATE & TIME: Sun, 6 Dec 2026\n- [VERIFIED] 09:48: Visit to Pitampura, Delhi',
+        cancelledTitles: const [],
+      ),
+      isTrue,
+    );
+    // Must CATCH fabricated visual photo description ("visually appealing")!
+    expect(
+      LocalAiProvider.hasHallucination(
+        generated: 'These images captured scenes that were visually appealing during this brief period of observation.',
+        contextText: '- [VERIFIED] Sun, 6 Dec 2026, 00:13: Morning Photo Story (40)',
+        cancelledTitles: const [],
+      ),
+      isTrue,
+    );
+    // Must detect live location queries in English & Hinglish!
+    expect(LocalAiProvider.isLiveLocationQuery('where am I right now?'), isTrue);
+    expect(LocalAiProvider.isLiveLocationQuery('what is my current location'), isTrue);
+    expect(LocalAiProvider.isLiveLocationQuery('abhi kahan hoon'), isTrue);
   });
 
   testWidgets('7. EventDetail isolation, Glitched-GPS override split, ShareCard Midnight/Cream & removeSampleStories',
@@ -390,5 +468,103 @@ void main() {
     await provider.removeSampleStories();
     expect(provider.syntheticCount, equals(0));
     expect(provider.realCount, equals(1));
+  });
+
+  testWidgets('8. Smriti 4.5 Experience: ★ Favorites, Mood Vibes, First Go-Through & Aurora Share Poster',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final provider = LifeCacheProvider();
+    await provider.init(skipPersistence: true);
+    await provider.loadPresentationStory();
+
+    await tester.pumpWidget(LifeCacheApp(provider: provider, aiProvider: LocalAiProvider()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Verify "Your First Go-Through" onboarding card appears & advances cleanly
+    expect(find.textContaining('Your First Go-Through'), findsOneWidget);
+    await provider.markJourneyStep('film');
+    await provider.markJourneyStep('ask');
+    await provider.markJourneyStep('check');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('First Go-Through Complete!'), findsOneWidget);
+
+    // Verify ★ Favorite star & Mood Vibe tagging on EventDetailScreen
+    final firstEv = provider.result!.events.first;
+    await provider.toggleFavorite(firstEv.id);
+    await provider.setEventMood(firstEv.id, 'peak');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(provider.isFavorite(firstEv.id), isTrue);
+    expect(provider.moodFor(firstEv.id), equals('peak'));
+    expect(find.textContaining('★ Saved (1)'), findsOneWidget);
+
+    // Verify tapping an inline `i` button (SmritiEvalBadge) directly on Story opens Origin Story AND Live Demo!
+    await tester.tap(find.byType(SmritiEvalBadge).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('WHY WE BUILT THIS (ORIGIN STORY)'), findsOneWidget);
+    await tester.tap(find.text('Watch Live Demo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('LIVE DEMO THEATER'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: find.byType(EvaluatorLiveDemoScreen), matching: find.byIcon(Icons.close_rounded)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    // Verify ShareCardSheet supports Midnight, Cream, and ✦ Aurora poster styles
+    await tester.ensureVisible(find.text('Share Story'));
+    await tester.tap(find.text('Share Story'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Share Your Story Poster'), findsOneWidget);
+    expect(find.text('✦ Aurora'), findsOneWidget);
+    await tester.tap(find.text('✦ Aurora'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Share PNG'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Share PNG'))).pop();
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  test('9. Compulsory Records Management (Add/Edit/Delete + 500-row JSON Import Report) & 14-Day Daily Recap',
+      () async {
+    final provider = LifeCacheProvider();
+    await provider.init(skipPersistence: true);
+
+    // Validated JSON import: 2 valid rows + 2 invalid rows -> imports 2 & reports exact 2 errors!
+    const batch = '''[
+      {"id": "j1", "type": "location", "tStart": "2026-12-06T04:00:00Z", "placeName": "Pitampura, Delhi", "lat": 28.7041, "lon": 77.1025, "text": "Morning start"},
+      {"id": "j2", "type": "location", "tStart": "2026-12-06T06:00:00Z", "placeName": "Connaught Place, Delhi", "lat": 28.6315, "lon": 77.2167, "text": "Coffee meeting"},
+      {"id": "j3", "type": "bogusType", "tStart": "2026-12-06T07:00:00Z", "text": "Bad type row"},
+      {"id": "j4", "type": "message", "tStart": "not-a-date", "text": "Bad date row"}
+    ]''';
+    final report = await provider.importRecordsJson(batch);
+    expect(report.totalRows, equals(4));
+    expect(report.importedCount, equals(2));
+    expect(report.errors.length, equals(2));
+    expect(report.errors.first.rowNumber, equals(3));
+
+    // >500 rows limit enforced cleanly
+    final tooBig = '[${List.filled(501, '{"type":"message","tStart":"2026-12-06T04:00:00Z","text":"x"}').join(',')}]';
+    final overReport = await provider.importRecordsJson(tooBig);
+    expect(overReport.fatalError, contains('500'));
+
+    // Edit & Delete individual record CRUD
+    await provider.updateRecord(id: 'j2', text: 'Updated coffee meeting', placeName: 'Connaught Place');
+    expect(provider.evidence.firstWhere((e) => e.id == 'j2').text, equals('Updated coffee meeting'));
+
+    // 14-Day Daily Recap computes real Haversine distance (>10 km Pitampura -> CP) & separates layers!
+    final recap = provider.buildDailyRecap(DateTime.utc(2026, 12, 6));
+    expect(recap.verifiedEvents.length, greaterThanOrEqualTo(2));
+    expect(recap.places.length, greaterThanOrEqualTo(2));
+    expect(recap.distanceKm, greaterThan(10.0));
+    expect(recap.estimatedGaps, isNotEmpty);
+
+    await provider.deleteRecord('j1');
+    expect(provider.evidence.any((e) => e.id == 'j1'), isFalse);
   });
 }

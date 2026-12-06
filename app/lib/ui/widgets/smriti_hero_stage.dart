@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../state/lifecache_provider.dart';
 import '../theme/tokens.dart';
+import 'spotlight_anchors.dart';
 
 /// 3 switchable animated 3D Hero styles for the Story tab — zero offscreen blur,
 /// ValueNotifier drag yaw, auto-paused in Editorial / Lite / Reduced Motion modes.
@@ -97,6 +98,7 @@ class _SmritiHeroStageState extends State<SmritiHeroStage> with SingleTickerProv
     final simplified = _reduceMotion || widget.liteMode;
 
     return GestureDetector(
+      key: SpotlightAnchors.heroStage,
       onHorizontalDragUpdate: (d) => _dragYaw.value += d.delta.dx * 0.012,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -153,6 +155,7 @@ class _SmritiHeroStageState extends State<SmritiHeroStage> with SingleTickerProv
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
+                      key: SpotlightAnchors.heroStylePill,
                       borderRadius: BorderRadius.circular(HelixTokens.rPill),
                       onTap: widget.onCycleStyle,
                       child: Container(
@@ -264,6 +267,7 @@ class _SmritiHeroStageState extends State<SmritiHeroStage> with SingleTickerProv
               runSpacing: 8,
               children: [
                 FilledButton.icon(
+                  key: SpotlightAnchors.playFilmBtn,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(148, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -281,6 +285,7 @@ class _SmritiHeroStageState extends State<SmritiHeroStage> with SingleTickerProv
                   ),
                 ),
                 OutlinedButton.icon(
+                  key: SpotlightAnchors.shareStoryBtn,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 14),

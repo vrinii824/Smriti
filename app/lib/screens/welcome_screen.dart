@@ -186,6 +186,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 12),
+
+                    // Quick Cinema Story + 20-Step Live App Walkthrough Launchers
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: state.replayCinematicIntro,
+                            icon: const Icon(Icons.movie_filter_rounded, size: 17, color: HelixTokens.accent),
+                            label: const Text(
+                              'Cinema Story',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: state.loading ? null : () => state.startInteractiveWalkthrough(),
+                            icon: const Icon(Icons.explore_rounded, size: 17, color: HelixTokens.evidenceGlow),
+                            label: const Text(
+                              '20-Step Tour',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

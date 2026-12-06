@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lifecache_core/lifecache_core.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../core/evaluator_mode.dart';
 import '../data/local_ai_service.dart';
 import '../state/lifecache_provider.dart';
 import '../ui/theme/tokens.dart';
+import '../ui/widgets/spotlight_anchors.dart';
 import 'event_detail_screen.dart';
 import 'models_screen.dart';
 
@@ -48,6 +50,13 @@ class _AskScreenState extends State<AskScreen> {
   String _pendingBuf = '';
   bool _isStreaming = false;
 
+  static const _realPhoneChips = [
+    'Where am I right now?',
+    'Summarize today',
+    'Places I visited',
+    'What photos did I take?',
+  ];
+
   static const _presentationChips = [
     'Thursday presentation',
     'Gym cancel hua kya?',
@@ -62,8 +71,11 @@ class _AskScreenState extends State<AskScreen> {
     'Summarize my trip',
   ];
 
-  List<String> _chipsFor(LifeCacheProvider state) =>
-      state.tripDayLoaded > 0 ? _tripChips : _presentationChips;
+  List<String> _chipsFor(LifeCacheProvider state) {
+    if (state.showingTripStory) return _tripChips;
+    if (state.showingPresentationStory) return _presentationChips;
+    return _realPhoneChips;
+  }
 
   @override
   void dispose() {
@@ -113,9 +125,11 @@ class _AskScreenState extends State<AskScreen> {
     });
   }
 
-  void _send(LifeCacheProvider state, LocalAiProvider ai, [String? preset]) {
+  Future<void> _send(LifeCacheProvider state, LocalAiProvider ai, [String? preset]) async {
     final q = (preset ?? _ctrl.text).trim();
     if (q.isEmpty || state.result == null) return;
+    HapticFeedback.selectionClick();
+    state.markJourneyStep('ask');
     _ctrl.clear();
     FocusScope.of(context).unfocus();
     _flushTimer?.cancel();
@@ -123,19 +137,96 @@ class _AskScreenState extends State<AskScreen> {
     _pendingBuf = '';
     ai.cancelGeneration();
 
+    // LIVE GPS FETCH: if user asks "Where am I right now?" / "my current location",
+    // fetch a real-time active GPS fix first! If an Offline AI Brain is active,
+    // pass the live GPS fix INTO the active AI Brain so it NEVER falls back to Instant Brain!
+    String? liveGpsNote;
+    if (LocalAiProvider.isLiveLocationQuery(q)) {
+      final placeholderAns = answerQuery(state.result!, q, cfg: state.config);
+      final liveTurn = _ChatTurn(
+        question: q,
+        reply: 'Fetching your live on-device GPS location…',
+        answer: placeholderAns,
+        mindLabel: ai.hasActiveModel ? ai.consumerEngineLabel : 'Live GPS · On-Device',
+        streaming: true,
+      );
+      setState(() {
+        _isStreaming = true;
+        _turns.add(liveTurn);
+      });
+      _scrollToTurnTop(liveTurn);
+
+      final freshLoc = await state.fetchAndSaveLiveLocation();
+      if (!mounted) return;
+      final offset = state.config.utcOffset;
+      final nowLocal = DateTime.now().toUtc().add(offset);
+      final updatedAns = answerQuery(state.result!, 'places', cfg: state.config);
+      if (freshLoc != null) {
+        final place = freshLoc.placeName ?? 'Current Spot';
+        final alwaysOnTip = state.permStatus.backgroundLocation
+            ? 'Always-On Timeline is active — your stops and routes are logged automatically.'
+            : 'Tip: Enable "Allow all the time" location on Story or Vault so Smriti maintains your full timeline 24/7.';
+        liveGpsNote = 'Right now (${hhmm(nowLocal)}), your live on-device GPS places you at $place. '
+            'This verified stop was just saved onto your timeline. $alwaysOnTip';
+      } else {
+        final located = (state.result?.events ?? const <Event>[])
+            .where((e) => !e.cancelled && e.placeName != null)
+            .toList();
+        if (located.isNotEmpty) {
+          final last = located.last;
+          liveGpsNote = 'Live GPS couldn\'t get a fresh fix right now (check that Location Services are ON). '
+              'Your last verified stop on-device was ${last.placeName} at ${hhmm(last.start.add(offset))}.';
+        } else {
+          liveGpsNote = 'Location permission isn\'t granted yet (or GPS is turned off). '
+              'Allow Location in Vault → Places (or enable "Allow all the time" on Story) and ask again!';
+        }
+      }
+
+      if (!ai.hasActiveModel) {
+        setState(() {
+          _isStreaming = false;
+          _turns[_turns.length - 1] = _ChatTurn(
+            question: q,
+            reply: liveGpsNote!,
+            answer: updatedAns,
+            mindLabel: 'Live GPS · Instant Brain',
+            streaming: false,
+          );
+        });
+        _scrollToTurnTop(_turns.last);
+        return;
+      }
+
+      // Active AI Brain IS loaded -> stream its real grounded response using the live GPS fix!
+      setState(() {
+        _turns[_turns.length - 1] = _ChatTurn(
+          question: q,
+          reply: '',
+          answer: updatedAns,
+          mindLabel: ai.consumerEngineLabel,
+          streaming: true,
+        );
+      });
+    }
+
     final ans = answerQuery(state.result!, q, cfg: state.config);
-    final turn = _ChatTurn(
-      question: q,
-      reply: '',
-      answer: ans,
-      mindLabel: ai.consumerEngineLabel,
-      streaming: true,
-    );
-    setState(() {
-      _isStreaming = true;
-      _turns.add(turn);
-    });
-    _scrollToTurnTop(turn);
+    final _ChatTurn turn;
+    if (liveGpsNote != null) {
+      turn = _turns.last;
+    } else {
+      turn = _ChatTurn(
+        question: q,
+        reply: '',
+        answer: ans,
+        mindLabel: ai.consumerEngineLabel,
+        streaming: true,
+      );
+      setState(() {
+        _isStreaming = true;
+        _turns.add(turn);
+      });
+      _scrollToTurnTop(turn);
+    }
 
     // Throttle token flushes to ~11 Hz so 120Hz SurfaceFlinger never backs up during CPU LLM runs
     _flushTimer = Timer.periodic(const Duration(milliseconds: 90), (_) {
@@ -152,6 +243,7 @@ class _AskScreenState extends State<AskScreen> {
           answer: ans,
           cfg: state.config,
           result: state.result,
+          liveGpsNote: liveGpsNote,
         )
         .listen(
       (chunk) {
@@ -160,7 +252,9 @@ class _AskScreenState extends State<AskScreen> {
           _pendingBuf = '';
           setState(() {
             turn.reply = chunk.substring(9);
-            turn.mindLabel = 'Verified Guard · Offline';
+            turn.mindLabel = ai.hasActiveModel
+                ? '${ai.activeSpec!.displayName} · AI (on-device)'
+                : 'Instant Brain · Offline';
           });
         } else {
           _pendingBuf += chunk;
@@ -212,6 +306,7 @@ class _AskScreenState extends State<AskScreen> {
             children: [
               Expanded(
                 child: InkWell(
+                  key: SpotlightAnchors.askMindPill,
                   borderRadius: BorderRadius.circular(HelixTokens.rPill),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const ModelsScreen()),
@@ -304,6 +399,7 @@ class _AskScreenState extends State<AskScreen> {
                         ),
                         const SizedBox(height: 18),
                         Wrap(
+                          key: SpotlightAnchors.askChips,
                           spacing: 8,
                           runSpacing: 8,
                           alignment: WrapAlignment.center,
@@ -336,6 +432,7 @@ class _AskScreenState extends State<AskScreen> {
         // Quick horizontal suggestion strip once chatting
         if (_turns.isNotEmpty)
           SizedBox(
+            key: SpotlightAnchors.askChips,
             height: 36,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -354,6 +451,7 @@ class _AskScreenState extends State<AskScreen> {
         SafeArea(
           top: false,
           child: Padding(
+            key: SpotlightAnchors.askInputBar,
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
             child: Row(
               children: [
