@@ -1,0 +1,62 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Print Flutter & Xcode versions
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Install core package dependencies
+        working-directory: packages/lifecache_core
+        run: dart pub get
+
+      - name: Install Flutter app dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Pre-generate iOS config & install CocoaPods
+        working-directory: app
+        run: |
+          flutter build ios --config-only --release --no-codesign
+          cd ios
+          pod install --repo-update
+
+      - name: Build unsigned iOS Release app
+        working-directory: app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package Runner.app into unsigned app.ipa
+        working-directory: app
+        run: |
+          rm -rf build/ipa Payload app.ipa
+          mkdir -p Payload
+          cp -a build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r -y app.ipa Payload
+          ls -lh app.ipa
+
+      - name: Upload app.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: app/app.ipa
+          if-no-files-found: error
+          retention-days: 14
