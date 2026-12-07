@@ -1,0 +1,31 @@
+name: Publish Existing iOS IPA to Release
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/publish-ios-release.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built unsigned-ipa artifact and attach to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          gh run download 47842080445 -R "${{ github.repository }}" -n unsigned-ipa -D out
+          ls -lh out/
+          if gh release view v4.5-ios -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v4.5-ios out/app.ipa -R "${{ github.repository }}" --clobber
+          else
+            gh release create v4.5-ios out/app.ipa -R "${{ github.repository }}" \
+              --title "Smriti v4.5 iOS (Unsigned IPA)" \
+              --notes "Unsigned iOS IPA built on macOS runner (run 47842080445) for sideloading via Sideloadly."
+          fi

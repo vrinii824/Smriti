@@ -3,7 +3,13 @@ name: Build Unsigned iOS IPA
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'packages/**'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-ios-ipa:
@@ -60,3 +66,15 @@ jobs:
           path: app/app.ipa
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish app.ipa to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v4.5-ios >/dev/null 2>&1; then
+            gh release upload v4.5-ios app/app.ipa --clobber
+          else
+            gh release create v4.5-ios app/app.ipa \
+              --title "Smriti v4.5 iOS (Unsigned IPA)" \
+              --notes "Unsigned iOS IPA built on macOS runner for sideloading via Sideloadly."
+          fi
