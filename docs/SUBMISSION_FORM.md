@@ -1,24 +1,29 @@
-# SNH'26 Submission Form — Ready-to-Paste Fields
+# SNH'26 Project Submission Form — Verified & Ready to Paste
 
-- **Registration ID:** `[FILL]`
-- **Project ID:** `[FILL]`
-- **Full Name:** `[FILL]`
-- **Email:** `[FILL]`
-- **10-Digit Mobile:** `[FILL]`
-- **GitHub Repo Link:** `https://github.com/vrinii824/Smriti`
-- **Deck Link (Google Drive, Anyone with link can view):** `[FILL AFTER UPLOAD]`
-- **Demo Video Link (≤ 5 min):** `[FILL AFTER UPLOAD]`
+Form URL: https://snh.hiringspectov.com/submission/
+
+| # | Form Column | Value to Enter |
+| :-: | :--- | :--- |
+| **1** | **Registration ID\*** | `[ENTER YOUR SNH'26 REGISTRATION ID]` |
+| **2** | **Project ID\*** | `SNH-AD-05` |
+| **3** | **Full Name\*** | `Vrinda Jain` |
+| **4** | **Email ID\*** | `vrindajspv@gmail.com` |
+| **5** | **Mobile Number\*** | `[ENTER YOUR 10-DIGIT INDIAN MOBILE NUMBER]` |
+| **6** | **PPT (Drive Link)\*** | `https://drive.google.com/file/d/1L85OHXj90Xtxyvnoe7W9SkEGJU3FXTAO/view?usp=sharing` *(Smriti_SNH26_Presentation LATEST.pdf)* |
+| **7** | **GitHub / Source Code Repository Link\*** | `https://github.com/vrinii824/Smriti` |
+| **8** | **Demo Video\*** | `https://drive.google.com/file/d/1YcO608Yi-3gbPzyjXCxi8zo0qDGOtqeE/view?usp=sharing` *(SCREEN RECORDING.mp4)* |
 
 ---
 
-### Problem Statement
-Personal data (photos, screenshots, voice notes, locations, calendar events, messages, documents, app activity) lives as disconnected files across a smartphone. Users lack an on-device system that reconstructs fragmented signals into a coherent, queryable temporal experience graph while clearly distinguishing **direct evidence** from **AI-generated inference** and handling real-world contradictions.
+### Problem Statement\*
+Personal life data — photos, screenshots, voice notes, locations, calendar events, SMS/chat messages, documents, and app activity — lives fragmented across 8 disconnected silos on a smartphone. Existing cloud AI journaling tools require uploading intimate personal memories to remote servers (a privacy non-starter) and silently hallucinate missing gaps or outdated calendar plans as verified facts, eroding user trust. Users lack a 100% on-device system that reconstructs fragmented signals into a coherent, queryable experience graph while strictly separating direct evidence from AI-generated inference and resolving real-world contradictions honestly.
 
-### Proposed Solution
-Smriti (LifeCache Engine 4.5) is a privacy-first Android application built on a pure-Dart reconstruction engine (`lifecache_core`) and local SQLite persistence that normalizes multimodal signals, corrects timezone-naive EXIF timestamps, clusters stays and trips, scores explainable confidence via noisy-OR, detects three classes of contradictions (`cancelled`, `timeShift`, `impossibleLocation`) with persistent user overrides, and isolates missing-event inferences (travel and routine gaps, capped at 60% confidence) in a separate visual and storage layer. It works instantaneously offline via deterministic TF-IDF search and additionally provides an in-app Local AI Model Manager (`llamadart` / `llama.cpp`) offering Light (469 MB) and Medium (1.04 GB) Apache-2.0 GGUF models (< 2 GB each) for 100% offline grounded synthesis. On held-out synthetic benchmarks (seeds 11–20), LifeCache achieves 0.880 ARI (vs 0.562 baseline), 0.975 contradiction recall, and processes 100,000 signals in 1.91 seconds.
+---
 
-### Technologies Used
-Flutter 3.50.1, Dart 3.14.0, SQLite (`sqflite`), `provider`, `fl_chart`, `photo_manager` (Android MediaStore EXIF), `local_auth` (BiometricPrompt), `llamadart` (`llama.cpp` native FFI), `dio`, `path_provider`, Qwen2.5-0.5B-Instruct & Qwen2.5-1.5B-Instruct GGUF (Apache-2.0, optional on-demand local download), Google ML Kit (bundled on-device OCR and image labels), Kotlin foreground services (background capture and model downloader), Android UsageStats / MediaStore / SMS / NotificationListener APIs, Gradle signed Android APK (Play Store out of scope).
+### Proposed Solution\*
+Smriti — Your Second Memory (LifeCache Engine 4.5) is a 100% on-device, zero-cloud personal life-reconstruction app for Android and iOS built on a pure-Dart reconstruction engine (`lifecache_core`) and 6 physically isolated local SQLite tables (`evidence`, `events`, `inferred_events`, `graph_edges`, `conflicts`, `overrides`). It captures all 8 real smartphone modalities via native Kotlin (Android) and Swift (iOS) bridges, corrects timezone-naive EXIF clock skew, clusters stays and trips in O(n), scores explainable confidence via Noisy-OR, and detects 3 classes of contradictions (Skipped Plans, Time Shifts, and Impossible >150 km/h GPS Glitches) using a deterministic trust hierarchy (User Override > Observed > Claimed > Planned) with persistent SQLite overrides. Radical visual and architectural honesty separates Solid Emerald Verified Moments from Hollow Dashed Amber Estimated Bridges (hard-capped at 60% confidence with plain-English distance/speed rationales). Users query their life in English or Hinglish via both a zero-download Instant Brain (<2 ms) and background-downloadable Offline Minds (Smart Mind SmolLM2-360M, Deep Mind Qwen2.5-0.5B, Genius Mind Qwen2.5-1.5B) running native `llama.cpp` completely in Airplane Mode with a 2-pass hallucination safety guard. It delivers 10/10 core LifeCache pillars — 4-Act Cinematic Premiere, Play Day Film, 3x PNG Share Posters, 14-Day Daily Recap, Interactive 3D Memory Galaxy, 20-Step Spotlight Tour, Records CRUD with validated JSON Import/Export, on-device OCR, fail-closed Biometric Vault Lock, and a built-in Judge Command Center with live Isolate benchmarks (0.880 ARI vs 0.562 baseline, 1.000 Kendall tau, 97.5% conflict recall, 0.184 ECE, 100K items in 1.91s; 32/32 tests passing).
 
-### Latest Updates (4.5)
-Auto-playing cinematic intro, spotlight walkthrough tour, always-on AI Brain answers with verified context, background model downloader, capture of WhatsApp / File Manager documents, voice notes, SMS and chat messages and all-apps activity, and a fixed ML Kit release crash. 32/32 tests passing, `flutter analyze` clean, signed 55.65 MB APK verified on OnePlus 10R. APK: https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk
+---
+
+### Technologies Used\*
+Flutter 3.50.1, Dart 3.14.0, pure-Dart `lifecache_core` engine, SQLite (`sqflite`), `provider`, `fl_chart`, `photo_manager` (MediaStore / Photos EXIF), `local_auth` (BiometricPrompt / Face ID), `llamadart` (native `llama.cpp` FFI), `dio`, `path_provider`, SmolLM2-360M / Qwen2.5-0.5B / Qwen2.5-1.5B GGUF (Apache-2.0, on-device offline LLMs), Google ML Kit & Apple Vision (on-device OCR & scene labeling), Kotlin Android Bridge (Foreground Services, UsageStatsManager, Telephony.Sms, NotificationListenerService, LocationManager, CalendarContract, FileProvider), Swift iOS Bridge (CoreLocation, EventKit, AVFoundation, Vision), Gradle signed ARM64 APK (`releases/smriti-latest.apk`, 55.65 MB, verified on OnePlus 10R 5G) & GitHub Actions macOS iOS 16.4+ IPA pipeline (verified on iPhone 12 Pro).
