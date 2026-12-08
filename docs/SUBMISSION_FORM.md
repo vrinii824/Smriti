@@ -16,7 +16,13 @@ Form URL: https://snh.hiringspectov.com/submission/
 ---
 
 ### Problem Statement\*
-Personal life data — photos, screenshots, voice notes, locations, calendar events, SMS/chat messages, documents, and app activity — lives fragmented across 8 disconnected silos on a smartphone. Existing cloud AI journaling tools require uploading intimate personal memories to remote servers (a privacy non-starter) and silently hallucinate missing gaps or outdated calendar plans as verified facts, eroding user trust. Users lack a 100% on-device system that reconstructs fragmented signals into a coherent, queryable experience graph while strictly separating direct evidence from AI-generated inference and resolving real-world contradictions honestly.
+SNH-AD-05 — LifeCache: Personal Experience Reconstruction Engine
+
+People generate enormous amounts of fragmented personal information: Photographs, Screenshots, Voice notes, Locations, Calendar events, Messages, Documents, App activity. But these are stored as disconnected files. The challenge is to transform them into a temporally reconstructed experience graph.
+
+Challenge: Build an on-device system that can reconstruct an event from fragmented personal signals. But the system must distinguish direct evidence from AI-generated inference.
+
+Expected Output: A working mobile prototype demonstrating multimodal data ingestion, temporal event alignment, event clustering, evidence confidence, missing-event inference, contradiction handling, and timeline reconstruction.
 
 ---
 

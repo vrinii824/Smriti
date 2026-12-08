@@ -6,15 +6,21 @@
 
 ### *Live it once. Recall what really happened.*
 
-**100% On-Device Personal Life-Reconstruction Engine · Built for SpectoV National Hackathon 2026 (`SNH'26 · SNH-AD-05: LifeCache`)**
+**100% On-Device Personal Life-Reconstruction Engine for Android & iOS · Built for SpectoV National Hackathon 2026 (`SNH'26 · SNH-AD-05: LifeCache`)**
 
-[![Download Latest APK](https://img.shields.io/badge/⬇_DOWNLOAD_LATEST_APK-Smriti_v4.5_(Signed_ARM64_·_55_MB)-0EA5E9?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)
+<br/>
+
+[![Download Android APK](https://img.shields.io/badge/⬇_DOWNLOAD_ANDROID_APK-Smriti_v4.5_(Signed_ARM64_·_55.6_MB)-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)
+&nbsp;&nbsp;
+[![Download iOS IPA](https://img.shields.io/badge/⬇_DOWNLOAD_iOS_IPA-Smriti_v4.5_(iOS_16.4+_·_16_MB)-0EA5E9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-ios-latest.ipa)
+
+<br/>
 
 [![Privacy](https://img.shields.io/badge/Cloud_Uploads-0_KB_Strict_Offline-10B981?style=flat-square&logo=shield&logoColor=white)](#zero-cloud-privacy-architecture)
-[![AI Engine](https://img.shields.io/badge/On--Device_AI-llama.cpp_+_ML_Kit_OCR-6366F1?style=flat-square&logo=google&logoColor=white)](#on-device-offline-ai-minds)
-[![Signals](https://img.shields.io/badge/Real_Android_Signals-8%2F8_Modalities-38BDF8?style=flat-square&logo=android&logoColor=white)](#all-88-real-android-signals)
+[![AI Engine](https://img.shields.io/badge/On--Device_AI-llama.cpp_+_ML_Kit_&_Apple_Vision-6366F1?style=flat-square&logo=google&logoColor=white)](#on-device-offline-ai-minds)
+[![Signals](https://img.shields.io/badge/Real_Phone_Signals-8%2F8_Modalities-38BDF8?style=flat-square&logo=smartphone&logoColor=white)](#all-88-real-phone-signals-android--ios)
 [![Tests](https://img.shields.io/badge/Automated_Tests-32%2F32_Passing-22C55E?style=flat-square&logo=dart&logoColor=white)](#build--verify-locally)
-[![Platform](https://img.shields.io/badge/Android-ARM64_(API_26%E2%80%9335)-F59E0B?style=flat-square&logo=kotlin&logoColor=white)](#quick-install-android)
+[![Platforms](https://img.shields.io/badge/Platforms-Android_(API_26–35)_+_iOS_(16.4+)-F59E0B?style=flat-square&logo=flutter&logoColor=white)](#quick-install-android--ios)
 
 <br/>
 
@@ -24,18 +30,41 @@
 
 ---
 
-## 📲 Quick Install (Android)
+## 📲 Quick Install (Android & iOS)
 
-> **[👉 Click here to Download the Latest Signed APK (`smriti-latest.apk` · ~55.3 MB · ARM64)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)**
+### 🤖 Android (1-Tap Direct APK — Verified on OnePlus 10R 5G)
 
-1. Tap the download button above on your Android phone (Android 8.0+ / ARM64).
+> **[👉 Download Latest Signed Android APK (`smriti-latest.apk` · 55.6 MB · ARM64)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)**
+
+1. Tap the download link above on your Android phone (Android 8.0+ / ARM64).
 2. Open `smriti-latest.apk` and tap **Install** (allow *Install unknown apps* if prompted).
-3. Watch Smriti's **Auto-Playing 4-Act Motion-Graphics Premiere**, then tap **Sync Real Phone Now** or explore the built-in **1-Tap Presentation Story** & **7-Day Goa & Hampi Trip**.
-4. *(Optional)* Download **Smart Mind**, **Deep Mind**, or **Genius Mind** right inside the app — downloads continue reliably in the background via Android's Foreground Service with a live shade progress bar, then run **100% offline in Airplane Mode** forever.
+3. Watch Smriti's **Auto-Playing 4-Act Motion-Graphics Premiere**, then tap **Sync My Real Phone** or explore the built-in **Presentation Day** & **7-Day Goa Trip** stories.
+4. *(Optional)* Download **Smart Mind**, **Deep Mind**, or **Genius Mind** right inside **Vault → Offline Minds** — downloads run reliably in the background via Android's Foreground Service with a live shade progress bar, then run **100% offline in Airplane Mode** forever.
 
 ---
 
-## ✨ Live Hardware Gallery (Captured on OnePlus 10R)
+### 🍎 iOS / iPhone (Pre-Built Unsigned IPA — Verified on iPhone 12 Pro, iOS 16.4+)
+
+> **[👉 Download Pre-Built iOS IPA (`smriti-ios-latest.ipa` · 16.0 MB · iOS 16.4+)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-ios-latest.ipa)**  
+> *(No Mac or Xcode needed! The `.ipa` is already compiled via our [GitHub Actions macOS workflow](.github/workflows/ios-unsigned.yml) — just download and sideload onto your iPhone in ~2 minutes using Sideloadly.)*
+
+1. **Download the pre-built IPA** above (`smriti-ios-latest.ipa`) onto your Windows PC or Mac.
+2. **Install Sideloadly** *(one-time setup)*:
+   - **On Windows:** Install the direct (non-Microsoft Store) versions of [iTunes 64-bit](https://www.apple.com/itunes/download/win64), [iCloud for Windows](https://support.apple.com/HT204283), and [Sideloadly](https://sideloadly.io/).
+   - **On Mac:** Install [Sideloadly](https://sideloadly.io/).
+3. **Connect your iPhone** via USB cable, unlock it, and tap **Trust This Computer** when prompted.
+4. **Sideload Smriti:**
+   - Open **Sideloadly** — your iPhone appears automatically under **iDevice**.
+   - Drag and drop **`smriti-ios-latest.ipa`** onto Sideloadly, enter your Apple ID, and click **Start** (enter your Apple ID password & 2FA code when prompted).
+   - Wait ~1 minute until the log shows `Installing: 100% InstallComplete — Done.`
+5. **Trust the App on iPhone** *(first time only)*:
+   - Go to **Settings → General → VPN & Device Management** → tap your Apple ID → **Trust**.
+   - If prompted for Developer Mode: **Settings → Privacy & Security → Developer Mode → ON** (your iPhone restarts once).
+   - Open **Smriti** right from your iPhone Home Screen! *(Free Apple ID certs refresh every 7 days — just reopen Sideloadly and click Start again; all your local data stays safe.)*
+
+---
+
+## ✨ Live Hardware Gallery (Captured on OnePlus 10R 5G)
 
 <div align="center">
 
@@ -49,13 +78,15 @@
 
 </div>
 
+> 🎬 **Full Working System Recording:** Watch [`assets/demo/smriti_full_system_demo.mp4`](assets/demo/smriti_full_system_demo.mp4) (`2:26` HD walkthrough covering all 4 tabs, Play Day Film, Share Posters, Honesty Layer, Offline Minds, Live Benchmarks & SQLite Audit).
+
 ---
 
 ## 🧠 Why Smriti Exists
 
-Your real life is fragmented across **8 separate silos** — photos in Gallery, plans in Calendar, chats in WhatsApp/SMS, recordings in Voice Recorder, PDFs/PPTs in Downloads, GPS stops in Maps, screenshots, and daily app activity. Ordinary apps either ignore half your life or upload your intimate memories to cloud servers and silently hallucinate missing details.
+Your real life is fragmented across **8 separate silos** — photos in Gallery, plans in Calendar, chats in WhatsApp/SMS, recordings in Voice Recorder, PDFs/PPTs in Downloads, GPS stops in Maps, screenshots, and daily app activity. Ordinary apps either ignore half your life or upload your intimate memories to cloud servers and silently hallucinate missing details as fact.
 
-**Smriti** reconstructs your real day **100% privately inside your phone**, separating **Direct Evidence (Solid Emerald)** from **Estimated Gaps (Hollow Dashed Amber · capped ≤ 60%)** and catching **Contradictions (Skipped Plans, Time Shifts & Impossible GPS Glitches)** automatically.
+**Smriti** reconstructs your real day **100% privately inside your phone**, strictly separating **Direct Evidence (Solid Emerald · `events` table)** from **Estimated Gaps (Hollow Dashed Amber · `inferred_events` table · hard-capped ≤ 60%)** and catching **Contradictions (Skipped Plans, Time Shifts & Impossible >150 km/h GPS Glitches)** automatically.
 
 ---
 
@@ -63,56 +94,57 @@ Your real life is fragmented across **8 separate silos** — photos in Gallery, 
 
 | # | Pillar | What Smriti Delivers |
 | :-: | :--- | :--- |
-| **1** | **Living Timeline** | Merges Photos, Locations, Calendar, Messages, Voice Notes, Documents & App Activity chronologically along a glowing vertical spine with full dates, ★ Highlights, Mood Vibes, universal ✨ On-Device AI Analysis over every memory, and **1-Tap Play Day Film**. |
-| **2** | **14-Day Daily Recap** | Clean day-by-day summary across the past 14 days: verified event count, visited places, Haversine distance (`km`), and strictly separated **Direct Evidence** vs **Inferred Gaps** sections. |
-| **3** | **Ask Your Life (Offline AI)** | Conversational English & Hinglish memory chat (`"Where am I right now?"` pulls fresh live GPS, `"Summarize today"`, `"Gym cancel hua kya?"`). Supports built-in **Instant Brain** plus optional downloadable on-device LLMs labeled **`AI (on-device)`** with 2-pass hallucination grounding. |
-| **4** | **Records Management** | Full CRUD (Add, Edit, Delete individual records), **Validated JSON Import (up to 500 rows/batch)** with an itemized per-row error report, JSON/Markdown Export, Reset Demo, and True Wipe. |
-| **5** | **Rich Attachments** | Pinch-to-zoom full-screen Photo Preview with live on-device OCR copy, Documents (`PDF`/`PPT`/`DOCX`) opening in your chosen Android viewer via `FileProvider`, and in-app Voice Note recording + playback. |
-| **6** | **Opt-In Background Capture** | Per-source toggles (24/7 Background Location `"Allow all the time"`, Auto-Scan New Photos, separate On-Device OCR toggle) + instant **Pause-All** control. Zero silent background tracking without consent. |
-| **7** | **On-Device OCR & Vision** | Bundled offline **Google ML Kit Text Recognition + Visual Scene Labeling** reads text inside receipts, notes & screenshots strictly on-device (`0 KB` uploaded). |
+| **1** | **Living Timeline** | Merges Photos, Locations, Calendar, Messages, Voice Notes, Documents & App Activity chronologically along a glowing spine with ★ Highlights, Mood Vibes, universal ✨ On-Device AI Analysis, and **1-Tap Play Day Film**. |
+| **2** | **14-Day Daily Recap** | Clean day-by-day summary across 14 days: verified event count, visited places, Haversine distance (`km`), and strictly separated **Direct Evidence** vs **Inferred Gaps** sections. |
+| **3** | **Ask Your Life (Offline AI)** | Conversational English & Hinglish memory chat (`"Where am I right now?"` pulls live GPS, `"Summarize my day"`, `"Gym cancel hua kya?"`). Built-in **Instant Brain (`<2 ms`)** + downloadable on-device LLMs labeled **`AI (on-device)`** with 2-pass hallucination grounding. |
+| **4** | **Records Management** | Full CRUD (Add, Edit, Delete individual records), **Validated JSON Import (up to 500 rows/batch)** with an itemized per-row error report, JSON/Markdown Export, Reset Demo, and True `VACUUM` Wipe. |
+| **5** | **Rich Attachments** | Pinch-to-zoom full-screen Photo Preview with live on-device OCR copy, Documents (`PDF`/`PPT`/`DOCX`) opening via `FileProvider`, and in-app `.m4a` Voice Note recording + playback. |
+| **6** | **Opt-In Background Capture** | Per-source toggles (24/7 Background Location, Auto-Scan New Photos, On-Device OCR toggle) + instant **Pause-All** control. Zero silent background tracking without consent. |
+| **7** | **On-Device OCR & Vision** | Bundled offline **Google ML Kit** (Android) & **Apple Vision** (iOS) read text inside receipts, notes & screenshots strictly on-device (`0 KB` uploaded). |
 | **8** | **Transparent Control Notification** | Persistent Android Foreground Service notification displays live capture status with working **Pause**, **Resume**, and **Open** action buttons directly in the notification shade. |
-| **9** | **Honesty Layer** | Automatically catches contradictions (Skipped Calendar Plans, Shifted Meetings, Impossible >150 km/h GPS Jumps), labels heuristic confidence scores honestly, and never mixes Direct Evidence with AI Inference. |
-| **10** | **100% On-Device Privacy** | Zero accounts, zero cloud servers, zero analytics, `android:allowBackup="false"`, `android:fullBackupContent="false"`, `usesCleartextTraffic="false"`, and animated **Biometric App Lock (`Smriti Locked`)**. |
+| **9** | **Honesty Layer** | Automatically catches contradictions (Skipped Calendar Plans, Shifted Meetings, Impossible >150 km/h GPS Jumps) using `User Override > Observed > Claimed > Planned`, saving overrides in local SQLite. |
+| **10** | **100% On-Device Privacy** | Zero accounts, zero cloud servers, zero analytics, `android:allowBackup="false"`, `usesCleartextTraffic="false"`, and fail-closed **Biometric / Face ID App Lock (`Smriti Locked`)**. |
 
 ---
 
-## 📡 All 8/8 Real Android Signals Supported
+## 📡 All 8/8 Real Phone Signals (Android & iOS)
 
-| Modality | Native Android Collector (`Kotlin`) | How It Weaves Into Smriti |
+| Modality | Native Bridge (`Kotlin` Android + `Swift` iOS) | How It Weaves Into Smriti |
 | :--- | :--- | :--- |
-| **1. Photographs** | `photo_manager` (Strict 24h first-sync) + `PhotoVisionHelper.kt` | Pulls camera shots with GPS reverse-geocoding, full-screen zoom preview & offline ML Kit Scene + OCR analysis. |
-| **2. Screenshots** | `MediaStore` Screenshot bucket + `PhotoVisionHelper.kt` | Automatically reads text inside tickets, receipts & chat screenshots offline for instant recall in Ask. |
-| **3. Voice Notes** | `CalendarUsageHelper.readRecentVoiceNotes` + `MediaShareHelper.kt` | Auto-discovers **WhatsApp Voice Notes (`.opus`)**, OnePlus/Phone Recorder clips & Telegram Audio + in-app `.m4a` recorder & player. |
-| **4. Locations** | `LocationManager.getCurrentLocation` + `TimelineLocationReceiver.kt` | Fresh live GPS on demand + Google-Maps-style **24/7 Always-On Background Location** with human place names. |
-| **5. Calendar Events** | `CalendarContract.Instances` | Reads personal schedules while automatically filtering read-only public holiday spam (`Holidays in India`). |
-| **6. Messages** | `Telephony.Sms` (`READ_SMS`) + `SmritiNotificationListener.kt` | Reads real SMS inbox/sent + opt-in live **WhatsApp, WhatsApp Business, Telegram, Instagram, Gmail, Slack & Teams** messages (`MessagingStyle` extraction + OTP/bank privacy filter). |
-| **7. Documents** | `CalendarUsageHelper.readRecentDocuments` + `FileProvider` | Auto-scans **WhatsApp Documents, Downloads, Documents & File Manager** (`PDF`, `PPT`, `PPTX`, `DOCX`, `XLSX`, `TXT`, `CSV`) using `lastAccessTime` + opens in chosen viewer. |
-| **8. App Activity** | `UsageStatsManager.queryEvents()` + `INTERVAL_DAILY` | Tracks **all major user apps** down to 4-second opens (WhatsApp, Files, Chrome, PDF Viewers, Drive, YouTube, Instagram, Gmail, Maps, GPay, Spotify, ChatGPT, etc.) with real display names & timestamps. |
+| **1. Photographs** | `photo_manager` + `PhotoVisionHelper.kt` / Apple `Photos` + `Vision` | Pulls recent camera shots with EXIF GPS reverse-geocoding, zoom preview & offline OCR + scene analysis. |
+| **2. Screenshots** | `MediaStore` Screenshot bucket + `PhotoVisionHelper.kt` / `Vision` | Reads text inside tickets, receipts & chat screenshots strictly offline for instant recall in Ask. |
+| **3. Voice Notes** | `CalendarUsageHelper.kt` / `AVFoundation` (`AppDelegate.swift`) | Auto-discovers WhatsApp `.opus` & phone recorder clips + built-in `.m4a` voice recorder & player. |
+| **4. Locations** | `LocationManager` + `TimelineLocationReceiver.kt` / `CoreLocation` | Fresh live GPS on demand + optional 24/7 Always-On Background Location with human place names. |
+| **5. Calendar Events** | `CalendarContract.Instances` / `EventKit` (`EKEventStore`) | Reads personal schedules while filtering read-only public holiday spam. |
+| **6. Messages** | `Telephony.Sms` + `SmritiNotificationListener.kt` | Reads real SMS + opt-in live WhatsApp, Telegram, Instagram, Gmail, Slack & Teams (`MessagingStyle` + OTP/bank filter). |
+| **7. Documents** | `CalendarUsageHelper.kt` + `FileProvider` | Scans WhatsApp Documents, Downloads & File Manager (`PDF`, `PPTX`, `DOCX`, `XLSX`, `TXT`) + opens in viewer. |
+| **8. App Activity** | `UsageStatsManager.queryEvents()` | Tracks major user apps down to 4-second opens with real display names & timestamps. |
 
 ---
 
-## 🤖 On-Device Offline AI Minds (Background Downloadable)
+## 🤖 On-Device Offline AI Minds (Airplane-Mode Ready)
 
-Download once via Smriti's native Android **`ModelDownloadService`** (Foreground Service with live shade progress bar + Cancel button — continues seamlessly while minimized or locked!), then run **100% offline in Airplane Mode**:
+Download once via Smriti's native Android **`ModelDownloadService`** (Foreground Service with live shade progress bar + Cancel button) or directly on iOS, then run **100% offline in Airplane Mode**:
 
-| Friendly Name | Engine / Size | Best For | Background Download |
+| Friendly Name | Engine / Size | Best For | Offline Mode |
 | :--- | :--- | :--- | :---: |
-| **Instant Brain** | Built-in Deterministic Engine (`0 MB`) | Sub-2 ms structured timelines, live GPS & exact proof citations | Built-In |
-| **Smart Mind** | Lightweight Local GGUF (`~270 MB`) | Fast everyday summaries & Hinglish recall on any phone | ✅ Foreground Service |
-| **Deep Mind** | Balanced Local GGUF (`~400 MB`) | Rich multi-signal synthesis & deep moment reflection | ✅ Foreground Service |
-| **Genius Mind** | Flagship Local GGUF (`~1.12 GB`) | Richest reasoning, OCR Q&A & natural day narration | ✅ Foreground Service |
-
-- **Zero Bypass Rule**: Whenever Smart, Deep, or Genius Mind is active, *every* Ask query (including live GPS after fresh GPS capture, greetings, date queries & photo OCR questions) runs through your active AI Brain with 2-pass fact verification and persists across app restarts.
+| **Instant Brain** | Built-in Deterministic Engine (`0 MB`) | Sub-2 ms structured timelines, Hinglish recall & exact proof citations | Built-In |
+| **Smart Mind** | `SmolLM2-360M-Instruct` Q4_K_M (`258 MB`) | Fast everyday summaries & grounded Q&A on any phone | ✅ 100% Offline |
+| **Deep Mind** | `Qwen2.5-0.5B-Instruct` Q4_K_M (`469 MB`) | Rich multi-signal synthesis & deep weekly reflection | ✅ 100% Offline |
+| **Genius Mind** | `Qwen2.5-1.5B-Instruct` Q4_K_M (`1.04 GB`) | Flagship reasoning, OCR Q&A & natural day narration | ✅ 100% Offline |
 
 ---
 
-## 🎬 Signature Cinematic & UX Craft
+## 📊 Reproducible Benchmarks (Held-Out Seeds 11–20)
 
-- **Auto-Playing 4-Act Motion-Graphics Movie Premiere**: Zero manual "Next" buttons — pure 60/120fps vector storytelling (*Act I Fracture → Act II Living Weave → Act III Radical Honesty Prism → Act IV 3D Rotating Iridescent Crystal*) that iris-dissolves straight into Smriti.
-- **Every-Launch Crystal Awakening (`SmritiLaunchCinema`)**: Every subsequent launch opens with a sleek 2.15s converging star-threads + rotating 3D crystal prism reveal instead of a dull blank screen.
-- **20-Step Live Spotlight Coach-Mark Tour**: Full-screen dimmed cinema scrim with an animated hole-punch cutout (`PathFillType.evenOdd`) gliding feature-by-feature across all 4 tabs, complete with viewfinder brackets, auto-scroll, non-overlapping callouts & `Auto` hands-free play mode.
-- **3× High-Res PNG Share Posters**: Instant shareable day cards in **Midnight**, **Editorial Cream**, and holographic **✦ Aurora** via Android `FileProvider`.
-- **Interactive 3D Memory Galaxy**: Orbit your day in 3D space with emerald verified orbs, cyan place halos, dashed amber estimates, and swipe-up Reality Checks.
+| Metric | Smriti (`lifecache_core`) | Naive 1-Hour Baseline |
+| :--- | :---: | :---: |
+| **Clustering ARI ↑** | **`0.880 ± 0.030`** *(Seed 42: `0.958`)* | `0.562 ± 0.033` |
+| **Chronological Ordering Kendall τ ↑** | **`1.000 ± 0.000`** | `0.994 ± 0.006` |
+| **Inference Precision / Recall ↑** | **`0.827 / 0.818`** *(≤ 60% cap)* | `0.000 / 0.000` |
+| **Contradiction Detection Recall ↑** | **`0.975 ± 0.075`** | `0.000 ± 0.000` |
+| **Confidence Calibration ECE ↓** | **`0.184 ± 0.014`** | `0.400 ± 0.039` |
+| **End-to-End Scalability** | **`1,000` → `33.1 ms` · `100,000` → `1.91 s`** | — |
 
 ---
 
@@ -120,12 +152,12 @@ Download once via Smriti's native Android **`ModelDownloadService`** (Foreground
 
 ```mermaid
 flowchart LR
-    subgraph Device["📱 100% Inside Your Android Phone (0 KB Cloud)"]
-        S["8 Real Android Signals<br/>Photos · OCR · Voice · GPS 24/7<br/>Calendar · SMS/WhatsApp · Docs · Apps"]
-        E["lifecache_core Engine<br/>Clock Alignment · Spatial-Temporal Fusion<br/>Honesty Layer · Contradiction Detector"]
-        DB[("SQLite Local Vault<br/>allowBackup=false")]
-        AI["On-Device AI Runtime<br/>llama.cpp (GGUF) + ML Kit OCR<br/>Background ModelDownloadService"]
-        UI["Flutter 120Hz Cinematic UI<br/>Story · Ask · 3D Galaxy · Vault<br/>Spotlight Tour · 14-Day Recap"]
+    subgraph Device["📱 100% Inside Your Phone — Android & iOS (0 KB Personal Cloud)"]
+        S["8 Real Phone Signals<br/>Photos · OCR · Voice · GPS 24/7<br/>Calendar · SMS/WhatsApp · Docs · Apps"]
+        E["lifecache_core Engine (Pure Dart)<br/>Clock Alignment · O(n) Spatial-Temporal Fusion<br/>Noisy-OR Confidence · 3 Contradiction Detectors"]
+        DB[("SQLite Local Vault (6 Isolated Tables)<br/>events ≠ inferred_events · allowBackup=false")]
+        AI["On-Device AI Runtime<br/>llama.cpp (GGUF) + ML Kit / Apple Vision OCR<br/>2-Pass Hallucination Safety Guard"]
+        UI["Flutter 120Hz Cinematic UI<br/>Story · Ask · 3D Galaxy · Vault<br/>Day Film · 14-Day Recap · Judge Lab"]
     end
 
     S --> E --> DB --> UI
@@ -137,8 +169,8 @@ flowchart LR
 ## 🛠️ Build & Verify Locally
 
 ### Prerequisites
-- Flutter SDK `>= 3.24` (Dart `>= 3.11`)
-- Android SDK (API 35) + NDK
+- Flutter SDK `>= 3.24` (tested on Flutter `3.50.1` / Dart `3.14.0`)
+- Android SDK (API 35/36) + NDK *(for Android)* or Xcode 16+ / GitHub Actions `macos-latest` *(for iOS)*
 
 ### Run All 32 Automated Tests & Static Analysis
 ```bash
@@ -149,18 +181,23 @@ cd packages/lifecache_core && dart test
 cd ../../app && flutter analyze && flutter test
 ```
 
-### Build Signed Lean ARM64 APK (~55 MB)
+### Build Release Binaries
 ```bash
-cd app
-flutter build apk --release --target-platform android-arm64
+# Android Signed Lean ARM64 APK (~55.6 MB)
+cd app && flutter build apk --release --target-platform android-arm64
+
+# iOS Unsigned Release IPA (automated via .github/workflows/ios-unsigned.yml on macos-latest)
+cd app && flutter build ios --release --no-codesign
 ```
 
 ---
 
 <div align="center">
 
-### Built with ❤️ by **JM TechLabs** for **SpectoV National Hackathon 2026 (`SNH'26`)**
+### Built with ❤️ by **Vrinda Jain** for **SpectoV National Hackathon 2026 (`SNH'26 · SNH-AD-05`)**
 
-[![Download Smriti APK](https://img.shields.io/badge/⬇_GET_SMRITI_v4.5_APK-55.3_MB_Signed_ARM64-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)
+[![Download Android APK](https://img.shields.io/badge/⬇_GET_ANDROID_APK-55.6_MB_Signed_ARM64-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)
+&nbsp;&nbsp;
+[![Download iOS IPA](https://img.shields.io/badge/⬇_GET_iOS_IPA-16.0_MB_iOS_16.4+-0EA5E9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-ios-latest.ipa)
 
 </div>
