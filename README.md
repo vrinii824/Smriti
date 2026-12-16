@@ -42,7 +42,7 @@
 2. Open `smriti-latest.apk` and tap **Install** (allow *Install unknown apps* if prompted).
 3. Watch Smriti's **Auto-Playing 4-Act Motion-Graphics Premiere**, then tap **Sync My Real Phone** or explore the built-in **Presentation Day** & **7-Day Goa Trip** stories.
 4. *(Optional)* Download **Smart Mind**, **Deep Mind**, or **Genius Mind** right inside **Vault → Offline Minds** — downloads run reliably in the background via Android's Foreground Service with a live shade progress bar, then run **100% offline in Airplane Mode** forever.
-
+jjh
 ---
 
 ### 🍎 iOS / iPhone (Pre-Built Unsigned IPA — Verified on iPhone 12 Pro, iOS 16.4+)
