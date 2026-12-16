@@ -10,6 +10,8 @@
 
 <br/>
 
+[![Try Live Demo](https://img.shields.io/badge/🌐_TRY_LIVE_INTERACTIVE_DEMO-vrinii824.github.io%2FSmriti-6366F1?style=for-the-badge&logo=googlechrome&logoColor=white)](https://vrinii824.github.io/Smriti/)
+&nbsp;&nbsp;
 [![Download Android APK](https://img.shields.io/badge/⬇_DOWNLOAD_ANDROID_APK-Smriti_v4.5_(Signed_ARM64_·_55.6_MB)-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk)
 &nbsp;&nbsp;
 [![Download iOS IPA](https://img.shields.io/badge/⬇_DOWNLOAD_iOS_IPA-Smriti_v4.5_(iOS_16.4+_·_16_MB)-0EA5E9?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/vrinii824/Smriti/raw/main/releases/smriti-ios-latest.ipa)

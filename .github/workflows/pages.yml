@@ -1,0 +1,49 @@
+name: Deploy Smriti Live Demo (GitHub Pages)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'docs/assets/**'
+      - 'assets/demo/smriti_full_system_demo.mp4'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble static site bundle
+        run: |
+          mkdir -p _site/docs _site/assets/demo
+          cp index.html _site/index.html
+          cp -r docs/assets _site/docs/assets
+          cp assets/demo/smriti_full_system_demo.mp4 _site/assets/demo/smriti_full_system_demo.mp4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

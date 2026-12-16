@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smriti — Live Interactive Demo | On-Device AI Life-Reconstruction Engine</title>
+  <meta name="description" content="Interactive live demo of Smriti — 100% on-device personal experience reconstruction engine for Android & iOS with offline llama.cpp AI, 3D Memory Galaxy, and radical evidence vs. inference honesty." />
+  <link rel="icon" type="image/png" href="docs/assets/smriti_icon.png" />
+  <style>
+    :root {
+      --bg: #060913;
+      --bg2: #0b1121;
+      --card: rgba(15, 23, 42, 0.84);
+      --card-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background:
+        radial-gradient(900px 520px at 15% -5%, rgba(56,189,248,0.14), transparent 60%),
+        radial-gradient(800px 480px at 85% 5%, rgba(16,185,129,0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Top Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(16px);
+      background: rgba(6, 9, 19, 0.8);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.12em; font-size: 15px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 13.5px;
+      border: 1px solid transparent; cursor: pointer; transition: 0.18s ease;
+    }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #04101f; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(56,189,248,0.32); }
+    .btn-emerald { background: rgba(16,185,129,0.16); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .btn-emerald:hover { background: rgba(16,185,129,0.24); }
+    .btn-ghost { background: rgba(148,163,184,0.08); color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover { background: rgba(148,163,184,0.16); }
+
+    /* Hero Layout */
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .hero {
+      padding: 44px 0 64px;
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 44px; align-items: center;
+    }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; font-weight: 900;
+      letter-spacing: -0.03em; margin-bottom: 14px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #38bdf8, #34d399 65%, #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead { font-size: 16px; color: var(--muted); max-width: 540px; margin-bottom: 24px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      max-width: 560px;
+    }
+    .stat-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; text-align: left;
+    }
+    .stat-val { font-size: 18px; font-weight: 900; color: var(--cyan); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Interactive Phone Simulator */
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+    .sim-hint {
+      font-size: 12px; color: var(--cyan); font-weight: 700; margin-bottom: 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .phone {
+      width: 344px; height: 690px; border-radius: 42px; padding: 10px;
+      background: linear-gradient(160deg, #1e293b, #090e1c);
+      border: 2px solid rgba(56,189,248,0.35);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.65), 0 0 40px rgba(56,189,248,0.12);
+      display: flex; flex-direction: column;
+    }
+    .phone-screen {
+      flex: 1; border-radius: 32px; overflow: hidden;
+      background: #070b16; color: #f8fafc;
+      display: flex; flex-direction: column; position: relative;
+      transition: background 0.25s, color 0.25s;
+    }
+    .phone-screen.light { background: #f8fafc; color: #0f172a; }
+    .phone-status {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 18px 4px; font-size: 11px; font-weight: 700; opacity: 0.85;
+    }
+    .phone-appbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px 10px; border-bottom: 1px solid rgba(148,163,184,0.14);
+    }
+    .phone-appbar-left { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: 15px; }
+    .phone-appbar-left img { width: 22px; height: 22px; border-radius: 6px; }
+    .phone-appbar-right { display: flex; align-items: center; gap: 6px; }
+    .mini-pill {
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4);
+    }
+    .icon-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(148,163,184,0.22);
+      background: transparent; color: inherit; cursor: pointer; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .phone-body { flex: 1; overflow-y: auto; padding: 12px; scrollbar-width: thin; }
+    .phone-body::-webkit-scrollbar { width: 4px; }
+    .phone-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 4px; }
+
+    /* Phone internal cards */
+    .p-card {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148,163,184,0.16);
+      border-radius: 16px; padding: 12px; margin-bottom: 10px;
+    }
+    .phone-screen.light .p-card { background: #ffffff; border-color: #e2e8f0; }
+    .p-card.verified { border-color: rgba(16,185,129,0.5); }
+    .p-card.inferred {
+      border: 1.5px dashed rgba(245,158,11,0.75);
+      background: rgba(245,158,11,0.06);
+    }
+    .p-card.conflict { border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.06); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; letter-spacing: 0.03em;
+    }
+    .b-em { background: rgba(16,185,129,0.16); color: #34d399; }
+    .b-am { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .b-ro { background: rgba(244,63,94,0.18); color: #fb7185; }
+    .b-cy { background: rgba(56,189,248,0.16); color: #38bdf8; }
+    .p-title { font-size: 13px; font-weight: 800; margin-top: 6px; }
+    .p-sub { font-size: 11px; opacity: 0.75; margin-top: 3px; }
+    .p-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .p-btn-row { display: flex; gap: 6px; margin-top: 8px; }
+    .p-btn {
+      flex: 1; padding: 7px 8px; border-radius: 10px; font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(148,163,184,0.22); cursor: pointer;
+      background: rgba(56,189,248,0.14); color: #38bdf8;
+    }
+    .p-btn.solid { background: #38bdf8; color: #04101f; border-color: transparent; }
+    .p-btn.em { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(16,185,129,0.45); }
+
+    /* Ask chat inside phone */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chip {
+      font-size: 10.5px; font-weight: 700; padding: 6px 9px; border-radius: 999px;
+      border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.08);
+      color: inherit; cursor: pointer;
+    }
+    .chip:hover { background: rgba(56,189,248,0.22); }
+    .chat-q {
+      align-self: flex-end; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+      padding: 8px 12px; border-radius: 14px 14px 4px 14px; font-size: 11.5px; font-weight: 700;
+      margin: 6px 0 8px auto; max-width: 85%; width: fit-content;
+    }
+    .ask-input-row { display: flex; gap: 6px; margin-top: 8px; }
+    .ask-input {
+      flex: 1; padding: 8px 10px; border-radius: 12px; font-size: 11.5px;
+      border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.65); color: inherit;
+    }
+    .phone-screen.light .ask-input { background: #f1f5f9; }
+
+    /* 3D Galaxy Canvas */
+    #galaxyCanvas {
+      width: 100%; height: 210px; border-radius: 14px;
+      background: radial-gradient(circle at 50% 45%, #111c36, #060a14);
+      border: 1px solid rgba(56,189,248,0.25); cursor: grab; display: block;
+    }
+    #galaxyCanvas:active { cursor: grabbing; }
+
+    /* Bottom Nav inside Phone */
+    .phone-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px 10px; border-top: 1px solid rgba(148,163,184,0.14);
+      background: rgba(7, 11, 22, 0.96);
+    }
+    .phone-screen.light .phone-nav { background: #ffffff; }
+    .p-tab {
+      background: none; border: none; color: #94a3b8; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; padding: 4px; border-radius: 10px;
+    }
+    .p-tab.active { color: #38bdf8; background: rgba(56,189,248,0.12); }
+
+    /* Modal inside phone (Day Film / Proof) */
+    .p-modal {
+      position: absolute; inset: 0; z-index: 10; background: rgba(4, 8, 18, 0.94);
+      padding: 18px 14px; display: none; flex-direction: column; justify-content: space-between;
+      color: #f8fafc;
+    }
+    .p-modal.open { display: flex; }
+
+    /* Sections */
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    .sec-kicker { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+    .sec-title { font-size: clamp(24px, 3vw, 34px); font-weight: 900; margin: 6px 0 10px; letter-spacing: -0.02em; }
+    .sec-sub { color: var(--muted); max-width: 680px; margin-bottom: 28px; font-size: 15px; }
+
+    /* Video + Highlights */
+    .demo-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 32px; align-items: center; }
+    .video-shell {
+      background: #04070f; border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 22px; padding: 12px; display: flex; justify-content: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .video-shell video { max-height: 520px; width: auto; max-width: 100%; border-radius: 14px; }
+
+    .feature-list { display: grid; gap: 12px; }
+    .f-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 15px 16px;
+    }
+    .f-item h3 { font-size: 15px; font-weight: 800; margin-bottom: 4px; color: var(--text); }
+    .f-item p { font-size: 13.5px; color: var(--muted); }
+
+    /* Gallery */
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .g-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 10px; text-align: center;
+    }
+    .g-card img { width: 100%; border-radius: 12px; display: block; margin-bottom: 8px; }
+    .g-card span { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+    /* Benchmarks Table */
+    .bench-table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .bench-table th, .bench-table td {
+      padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    .bench-table th { background: rgba(56,189,248,0.1); color: var(--cyan); font-weight: 800; }
+    .bench-table td.good { color: #34d399; font-weight: 800; }
+
+    footer {
+      padding: 36px 0 48px; border-top: 1px solid var(--border);
+      text-align: center; color: var(--muted); font-size: 13.5px;
+    }
+
+    @media (max-width: 920px) {
+      .hero, .demo-grid { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: repeat(2, 1fr); }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="docs/assets/smriti_icon.png" alt="Smriti" />
+        SMRITI
+      </a>
+      <div class="nav-links">
+        <a href="#interactive">Live Simulator</a>
+        <a href="#video">Full Video Demo</a>
+        <a href="#gallery">Hardware Gallery</a>
+        <a href="#benchmarks">Benchmarks</a>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a class="btn btn-ghost" href="https://github.com/vrinii824/Smriti" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="btn btn-primary" href="https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk">Download APK</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- HERO + INTERACTIVE LIVE SIMULATOR -->
+    <div class="hero" id="interactive">
+      <div>
+        <div class="kicker">● 100% On-Device · 0 KB Cloud Uploads · Android & iOS</div>
+        <h1>Smriti — <span>Your Second Memory</span></h1>
+        <p class="lead">
+          Personal life-reconstruction engine that weaves <strong>8 real smartphone signals</strong> into a verifiable timeline,
+          interactive <strong>3D Memory Galaxy</strong>, and offline <strong>llama.cpp</strong> AI recall — strictly separating
+          <strong>Direct Evidence</strong> from <strong>AI-Inferred Gaps (≤60% cap)</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/vrinii824/Smriti/raw/main/releases/smriti-latest.apk">⬇ Android APK (55.6 MB)</a>
+          <a class="btn btn-emerald" href="https://github.com/vrinii824/Smriti/raw/main/releases/smriti-ios-latest.ipa">⬇ iOS IPA (16.0 MB)</a>
+          <a class="btn btn-ghost" href="https://github.com/vrinii824/Smriti/raw/main/docs/Smriti_SNH26_Presentation.pdf" target="_blank" rel="noopener">📄 Pitch Deck (PDF)</a>
+        </div>
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-val">0.880</div><div class="stat-lbl">Clustering ARI</div></div>
+          <div class="stat-box"><div class="stat-val">97.5%</div><div class="stat-lbl">Conflict Recall</div></div>
+          <div class="stat-box"><div class="stat-val">1.91s</div><div class="stat-lbl">100K Signals Scale</div></div>
+          <div class="stat-box"><div class="stat-val">32 / 32</div><div class="stat-lbl">Tests Passing</div></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE PLAYABLE PHONE SIMULATOR -->
+      <div class="phone-wrap">
+        <div class="sim-hint">✨ Try Smriti Live — Tap tabs, ask AI, drag 3D Galaxy, resolve Reality Checks</div>
+        <div class="phone">
+          <div class="phone-screen" id="phoneScreen">
+            <div class="phone-status"><span>12:30</span><span>5G · 0 KB Cloud · 100%</span></div>
+            <div class="phone-appbar">
+              <div class="phone-appbar-left">
+                <img src="docs/assets/smriti_icon.png" alt="Smriti" />
+                <span>Smriti</span>
+              </div>
+              <div class="phone-appbar-right">
+                <span class="mini-pill" id="engineBadge">Offline · 0 KB</span>
+                <button class="icon-btn" id="themeToggle" title="Toggle Daylight / Midnight">☀</button>
+              </div>
+            </div>
+
+            <div class="phone-body" id="phoneBody"></div>
+
+            <!-- In-phone Modal for Day Film & Proof -->
+            <div class="p-modal" id="phoneModal"></div>
+
+            <div class="phone-nav">
+              <button class="p-tab active" data-tab="story"><span>📖</span>Story</button>
+              <button class="p-tab" data-tab="ask"><span>💬</span>Ask AI</button>
+              <button class="p-tab" data-tab="galaxy"><span>⚛️</span>Galaxy</button>
+              <button class="p-tab" data-tab="vault"><span>🛡️</span>Vault</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL VIDEO DEMO -->
+    <section id="video">
+      <div class="sec-kicker">Full Working System Recording</div>
+      <h2 class="sec-title">Watch Smriti End-to-End (2:26 HD)</h2>
+      <p class="sec-sub">Unbroken walkthrough of the 4-Act Premiere, Living Timeline, Play Day Film, Share Posters, Honesty Boundary, Hinglish Ask, Offline AI Minds, 3D Memory Galaxy, Reality Checks, Vault, Live Benchmarks & SQLite Audit.</p>
+      <div class="demo-grid">
+        <div class="video-shell">
+          <video controls playsinline preload="metadata" poster="docs/assets/screen_story_dark.png">
+            <source src="assets/demo/smriti_full_system_demo.mp4" type="video/mp4" />
+            Your browser does not support embedded MP4 playback.
+          </video>
+        </div>
+        <div class="feature-list">
+          <div class="f-item">
+            <h3>1. Radical Visual & Storage Honesty</h3>
+            <p>Directly witnessed events live in SQLite table <code>events</code> (Solid Emerald cards with Noisy-OR confidence math). Missing travel gaps live strictly in <code>inferred_events</code> (Hollow Dashed Amber, hard-capped at ≤60%).</p>
+          </div>
+          <div class="f-item">
+            <h3>2. Dual Offline AI (Instant Brain + Native llama.cpp)</h3>
+            <p>Answers English & Hinglish queries in &lt;2 ms via Instant Brain or downloads SmolLM2-360M / Qwen2.5-0.5B / 1.5B GGUF models to run completely offline in Airplane Mode with a 2-pass hallucination safety guard.</p>
+          </div>
+          <div class="f-item">
+            <h3>3. All 8/8 Real Phone Signals (Android Kotlin + iOS Swift)</h3>
+            <p>Photographs, Screenshots + offline OCR (ML Kit / Apple Vision), Voice Notes, Live & 24/7 GPS, Calendar, SMS/WhatsApp/Telegram chats, Documents (PDF/PPTX/DOCX), and App Activity.</p>
+          </div>
+          <div class="f-item">
+            <h3>4. Reality Checks & Persistent Overrides</h3>
+            <p>Enforces <code>User Override &gt; Observed &gt; Claimed &gt; Planned</code> to catch Skipped Plans, Shifted Meetings, and Impossible &gt;150 km/h GPS Glitches automatically.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HARDWARE GALLERY -->
+    <section id="gallery">
+      <div class="sec-kicker">Real Hardware Captures</div>
+      <h2 class="sec-title">Verified on OnePlus 10R 5G (120Hz) & iPhone 12 Pro</h2>
+      <p class="sec-sub">Zero mockups — real screens captured directly from the signed Smriti v4.5 release build.</p>
+      <div class="gallery">
+        <div class="g-card"><img src="docs/assets/screen_launch_cinema.png" alt="Launch Cinema" loading="lazy" /><span>3D Crystal Launch Cinema</span></div>
+        <div class="g-card"><img src="docs/assets/screen_story_dark.png" alt="Living Story" loading="lazy" /><span>Living Timeline & Proof</span></div>
+        <div class="g-card"><img src="docs/assets/screen_ask_ai.png" alt="Ask AI" loading="lazy" /><span>Ask Your Life (Offline AI)</span></div>
+        <div class="g-card"><img src="docs/assets/screen_galaxy_3d.png" alt="3D Memory Galaxy" loading="lazy" /><span>3D Memory Galaxy</span></div>
+        <div class="g-card"><img src="docs/assets/screen_daily_recap.png" alt="14-Day Daily Recap" loading="lazy" /><span>14-Day Daily Recap</span></div>
+        <div class="g-card"><img src="docs/assets/screen_reality_checks.png" alt="Reality Checks" loading="lazy" /><span>Reality Checks</span></div>
+        <div class="g-card"><img src="docs/assets/screen_aurora_poster.png" alt="Aurora Share Poster" loading="lazy" /><span>✦ Aurora 3× PNG Poster</span></div>
+        <div class="g-card"><img src="docs/assets/screen_locked.png" alt="Biometric Lock" loading="lazy" /><span>Biometric Vault Lock</span></div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks">
+      <div class="sec-kicker">Reproducible Science</div>
+      <h2 class="sec-title">Held-Out Benchmark Results (Seeds 11–20)</h2>
+      <p class="sec-sub">Pure-Dart <code>lifecache_core</code> engine evaluated in a background Isolate against a naive 1-hour baseline.</p>
+      <table class="bench-table">
+        <thead>
+          <tr><th>Metric</th><th>Smriti (lifecache_core)</th><th>Naive 1-Hour Baseline</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Clustering ARI ↑</td><td class="good">0.880 ± 0.030 (Seed 42: 0.958)</td><td>0.562 ± 0.033</td></tr>
+          <tr><td>Chronological Ordering Kendall τ ↑</td><td class="good">1.000 ± 0.000</td><td>0.994 ± 0.006</td></tr>
+          <tr><td>Inference Precision / Recall ↑</td><td class="good">0.827 / 0.818 (≤60% cap)</td><td>0.000 / 0.000</td></tr>
+          <tr><td>Contradiction Detection Recall ↑</td><td class="good">97.5% ± 7.5%</td><td>0.0%</td></tr>
+          <tr><td>Confidence Calibration ECE ↓</td><td class="good">0.184 ± 0.014</td><td>0.400 ± 0.039</td></tr>
+          <tr><td>End-to-End Scalability</td><td class="good">1,000 → 33.1 ms · 100,000 → 1.91 s</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Built by <strong>Vrinda Jain</strong> · Flutter · Dart · Kotlin · Swift · SQLite · llama.cpp · ML Kit & Apple Vision OCR<br/>
+      <a href="https://github.com/vrinii824/Smriti" style="color:var(--cyan);font-weight:700;">github.com/vrinii824/Smriti</a>
+    </div>
+  </footer>
+
+  <script>
+    const state = {
+      tab: 'story',
+      light: false,
+      aiMode: 'instant', // 'instant' | 'smart'
+      gymResolved: false,
+      gpsResolved: false,
+      chat: [],
+      rotX: 0.35,
+      rotY: 0.4,
+    };
+
+    const bodyEl = document.getElementById('phoneBody');
+    const modalEl = document.getElementById('phoneModal');
+    const screenEl = document.getElementById('phoneScreen');
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.light = !state.light;
+      screenEl.classList.toggle('light', state.light);
+      document.getElementById('themeToggle').textContent = state.light ? '🌙' : '☀';
+    });
+
+    document.querySelectorAll('.p-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.p-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    function openModal(html) {
+      modalEl.innerHTML = html;
+      modalEl.classList.add('open');
+    }
+    function closeModal() { modalEl.classList.remove('open'); }
+    window.closeModal = closeModal;
+
+    function openDayFilm(step = 0) {
+      const slides = [
+        { badge: 'VERIFIED MOMENT · 90%', cls: 'b-em', time: '08:10 – 08:40', title: 'Morning rehearsal at Hostel Block C', desc: 'Message + GPS corroborated: "Leaving hostel now for the college presentation!"' },
+        { badge: 'ESTIMATED BRIDGE · 60% CAP', cls: 'b-am', time: '08:40 – 09:12', title: 'Travel: Hostel Block C → Campus Seminar Hall', desc: '1.9 km apart across 32 unrecorded minutes (~4 km/h walk inferred). Never mixed with direct proof.' },
+        { badge: 'VERIFIED MOMENT · 100%', cls: 'b-em', time: '09:12 – 11:15', title: 'College Presentation — SNH Final Pitch', desc: 'Woven from 6 real signals: GPS arrival, PPTX deck opened, Q&A voice recording, stage photo, screenshot & handout.' },
+      ];
+      const s = slides[step % slides.length];
+      openModal(`
+        <div>
+          <div class="p-row" style="margin-bottom:14px;">
+            <span style="font-size:12px;font-weight:800;">Presentation Day · Film (${(step % slides.length) + 1}/3)</span>
+            <button class="icon-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-bottom:26px;">
+            ${slides.map((_, i) => `<div style="flex:1;height:3px;border-radius:3px;background:${i <= (step % slides.length) ? '#38bdf8' : 'rgba(255,255,255,0.2)'}"></div>`).join('')}
+          </div>
+          <div class="p-card ${s.cls === 'b-am' ? 'inferred' : 'verified'}" style="padding:18px;">
+            <span class="badge ${s.cls}">${s.badge}</span>
+            <div style="font-size:11px;color:#94a3b8;margin-top:8px;">${s.time}</div>
+            <div style="font-size:17px;font-weight:900;margin-top:6px;">${s.title}</div>
+            <p style="font-size:12px;color:#cbd5e1;margin-top:10px;line-height:1.5;">${s.desc}</p>
+          </div>
+        </div>
+        <div class="p-btn-row">
+          <button class="p-btn" onclick="closeModal()">Close</button>
+          <button class="p-btn solid" onclick="openDayFilm(${step + 1})">Next Chapter →</button>
+        </div>
+      `);
+    }
+    window.openDayFilm = openDayFilm;
+
+    function openProof() {
+      openModal(`
+        <div>
+          <div class="p-row" style="margin-bottom:14px;">
+            <span style="font-size:13px;font-weight:800;">Moment Proof · Noisy-OR Math</span>
+            <button class="icon-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="p-card verified">
+            <span class="badge b-em">VERIFIED · 100%</span>
+            <div class="p-title">College Presentation — SNH Final Pitch</div>
+            <div class="p-sub">09:12 – 11:15 · Campus Seminar Hall</div>
+          </div>
+          <div class="p-card">
+            <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:6px;">WHY SMRITI TRUSTS THIS</div>
+            <div class="p-sub">• +0.75 GPS location fix (Campus Seminar Hall)</div>
+            <div class="p-sub">• +0.85 Document opened (LifeCache_Pitch_Deck.pptx)</div>
+            <div class="p-sub">• +0.80 Voice recording (Live Q&A audio)</div>
+            <div class="p-sub">• +0.85 Photograph + Screenshot OCR corroborated</div>
+            <div class="p-sub" style="color:#34d399;font-weight:700;margin-top:6px;">Noisy-OR combined score: 100% (5 independent modalities)</div>
+          </div>
+        </div>
+        <button class="p-btn solid" onclick="closeModal()">Back to Story</button>
+      `);
+    }
+    window.openProof = openProof;
+
+    function askQuery(q) {
+      const low = q.toLowerCase();
+      const isSmart = state.aiMode === 'smart';
+      let ans = '';
+      let verified = [];
+      let skipped = [];
+      let est = [];
+      if (low.includes('gym') || low.includes('cancel')) {
+        ans = isSmart
+          ? 'Yes — your 18:30 Evening Gym Session at FitZone Gym was cancelled. Your 18:22 chat message ("Skipping gym session tonight — completely drained after presentation!") overrides the outdated calendar entry.'
+          : 'Haan — "Evening Gym Session" (18:30–19:30 at FitZone Gym) cancel ho gaya tha aapke baad ke message ke hisaab se.';
+        verified = ['18:22 Relaxing back at Hostel Block C · 98%'];
+        skipped = ['18:30 Evening Gym Session · Skipped'];
+      } else if (low.includes('present') || low.includes('thursday')) {
+        ans = isSmart
+          ? 'On Thursday, your SNH Final Pitch ran from 09:12 to 11:15 at Campus Seminar Hall. Smriti corroborated your arrival GPS, opened pitch deck, Q&A voice recording, stage photo, and shared handout.'
+          : 'Verified "College Presentation — SNH Final Pitch" (09:12–11:15 at Campus Seminar Hall · 100% proof): Pitch deck opened 09:40, Q&A audio 10:03, stage photo 10:21, handout shared 10:45.';
+        verified = ['09:12 College Presentation — SNH Final Pitch · 100%'];
+        est = ['08:40 Hostel Block C → Campus Seminar Hall · 60%'];
+      } else {
+        ans = isSmart
+          ? 'Your Thursday had 4 verified moments across 3 places (4.9 km): morning rehearsal at Hostel Block C, your 100%-verified SNH Final Pitch, team celebration coffee at Chai Point FC Road, and relaxing back at hostel. Evening Gym was skipped.'
+          : 'Your day (4 verified moments · 3 places): 08:10 Morning rehearsal · 09:12 College Presentation (100%) · 14:25 Celebration Coffee (99%) · 18:22 Hostel Block C (98%). Skipped: Evening Gym.';
+        verified = ['08:10 Morning rehearsal · 90%', '09:12 SNH Final Pitch · 100%', '14:25 Celebration Coffee · 99%'];
+        skipped = ['18:30 Evening Gym Session · Skipped'];
+        est = ['08:40 Hostel → Campus travel · 60%'];
+      }
+      state.chat.push({ q, ans, engine: isSmart ? 'Smart Mind · AI (on-device)' : 'Instant Brain · Offline', verified, skipped, est });
+      render();
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+    }
+    window.askQuery = askQuery;
+
+    function toggleAiMode() {
+      state.aiMode = state.aiMode === 'instant' ? 'smart' : 'instant';
+      document.getElementById('engineBadge').textContent = state.aiMode === 'smart' ? 'Smart Mind · AI' : 'Offline · 0 KB';
+      render();
+    }
+    window.toggleAiMode = toggleAiMode;
+
+    function render() {
+      if (state.tab === 'story') {
+        bodyEl.innerHTML = `
+          <div class="p-card">
+            <div class="p-row">
+              <span class="badge b-am">🔥 1 Day Logged</span>
+              <span class="badge b-cy">Presentation Day</span>
+            </div>
+            <div class="p-title">4 Verified · 1 Estimated · 97% Clarity</div>
+            <div class="p-sub">All 8 real smartphone signals woven privately on-device.</div>
+            <div class="p-btn-row">
+              <button class="p-btn solid" onclick="openDayFilm(0)">▶ Play Day Film</button>
+              <button class="p-btn" onclick="openProof()">🔍 Moment Proof</button>
+            </div>
+          </div>
+
+          <div class="p-card verified" onclick="openProof()" style="cursor:pointer;">
+            <div class="p-row"><span class="badge b-em">✓ VERIFIED · 09:12–11:15</span><span class="badge b-em">100%</span></div>
+            <div class="p-title">College Presentation — SNH Final Pitch</div>
+            <div class="p-sub">📍 Campus Seminar Hall · PPTX + Voice Q&A + Photo + OCR</div>
+          </div>
+
+          <div class="p-card inferred">
+            <div class="p-row"><span class="badge b-am">✦ ESTIMATED BRIDGE · 08:40–09:12</span><span class="badge b-am">60% cap</span></div>
+            <div class="p-title">Travel: Hostel Block C → Campus Seminar Hall</div>
+            <div class="p-sub">1.9 km across 32 unrecorded min (~4 km/h). Stored strictly in inferred_events.</div>
+          </div>
+
+          <div class="p-card verified">
+            <div class="p-row"><span class="badge b-em">✓ VERIFIED · 14:25–15:05</span><span class="badge b-em">99%</span></div>
+            <div class="p-title">Team Celebration Coffee</div>
+            <div class="p-sub">📍 Chai Point FC Road · Shifted +85 min from calendar (truth kept)</div>
+          </div>
+        `;
+      } else if (state.tab === 'ask') {
+        const modeLabel = state.aiMode === 'smart' ? '✦ Smart Mind · AI (on-device)' : '⚡ Instant Brain · Offline';
+        bodyEl.innerHTML = `
+          <div class="p-card" style="padding:9px 11px;border-color:${state.aiMode === 'smart' ? 'rgba(16,185,129,0.55)' : 'rgba(56,189,248,0.35)'}">
+            <div class="p-row">
+              <span style="font-size:11px;font-weight:800;color:${state.aiMode === 'smart' ? '#34d399' : '#38bdf8'}">${modeLabel}</span>
+              <button class="p-btn" style="flex:0 0 auto;padding:4px 9px;" onclick="toggleAiMode()">Switch Mind ⇄</button>
+            </div>
+          </div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="askQuery('Gym cancel hua kya?')">✨ Gym cancel hua kya?</button>
+            <button class="chip" onclick="askQuery('Thursday presentation')">✨ Thursday presentation</button>
+            <button class="chip" onclick="askQuery('Summarize my day')">✨ Summarize my day</button>
+          </div>
+          ${state.chat.length === 0 ? `<div class="p-card"><div class="p-title">Ask Anything (English or Hinglish)</div><div class="p-sub">Tap a chip above or type below. Switch between Instant Brain (&lt;2 ms) and Smart Mind (llama.cpp) anytime!</div></div>` : ''}
+          ${state.chat.map(c => `
+            <div class="chat-q">${c.q}</div>
+            <div class="p-card verified">
+              <div class="p-row"><span class="badge b-cy">${c.engine}</span><span class="badge b-em">On-Device</span></div>
+              <div class="p-sub" style="opacity:0.95;margin-top:6px;font-size:11.5px;">${c.ans}</div>
+              ${c.verified.map(v => `<div style="margin-top:6px;font-size:10.5px;color:#34d399;font-weight:700;">✓ ${v}</div>`).join('')}
+              ${c.skipped.map(s => `<div style="margin-top:4px;font-size:10.5px;color:#fb7185;font-weight:700;">✕ ${s}</div>`).join('')}
+              ${c.est.map(e => `<div style="margin-top:4px;font-size:10.5px;color:#fbbf24;font-weight:700;">✦ ${e}</div>`).join('')}
+            </div>
+          `).join('')}
+          <div class="ask-input-row">
+            <input id="askBox" class="ask-input" placeholder="Ask about your day..." onkeydown="if(event.key==='Enter'&&this.value.trim()){askQuery(this.value.trim());}" />
+            <button class="p-btn solid" style="flex:0 0 44px;" onclick="const i=document.getElementById('askBox');if(i.value.trim())askQuery(i.value.trim());">↑</button>
+          </div>
+        `;
+      } else if (state.tab === 'galaxy') {
+        bodyEl.innerHTML = `
+          <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:6px;">3D Memory Galaxy · Drag to Orbit</div>
+          <canvas id="galaxyCanvas" width="300" height="210"></canvas>
+          <div style="font-size:11px;font-weight:800;margin:10px 0 6px;">Reality Checks (Honesty Layer)</div>
+          <div class="p-card ${state.gymResolved ? 'verified' : 'conflict'}">
+            <span class="badge ${state.gymResolved ? 'b-em' : 'b-ro'}">${state.gymResolved ? '✓ CONFIRMED IN SQLITE' : 'SKIPPED PLAN'}</span>
+            <div class="p-title">Evening Gym Session (18:30)</div>
+            <div class="p-sub">Calendar planned Gym, but chat said "Skipping gym tonight".</div>
+            <div class="p-btn-row">
+              <button class="p-btn em" onclick="state.gymResolved=!state.gymResolved;render();">${state.gymResolved ? 'Undo Override' : '✓ Yes, Skipped'}</button>
+            </div>
+          </div>
+          <div class="p-card ${state.gpsResolved ? 'verified' : 'conflict'}">
+            <span class="badge ${state.gpsResolved ? 'b-em' : 'b-ro'}">${state.gpsResolved ? '✓ GLITCH IGNORED' : 'GPS GLITCH · 1220 KM/H'}</span>
+            <div class="p-title">Impossible 122 km jump in 6 min</div>
+            <div class="p-sub">Ignored glitched EXIF GPS tag while preserving moment time.</div>
+            <div class="p-btn-row">
+              <button class="p-btn em" onclick="state.gpsResolved=!state.gpsResolved;render();">${state.gpsResolved ? 'Undo Override' : '✓ Ignore Glitch'}</button>
+            </div>
+          </div>
+        `;
+        initGalaxy();
+      } else {
+        bodyEl.innerHTML = `
+          <div class="p-card verified">
+            <span class="badge b-em">🛡️ 0 KB Uploaded · Airplane-Mode Ready</span>
+            <div class="p-title">Your Private Memory Vault</div>
+            <div class="p-sub">6 isolated SQLite tables · allowBackup=false · Biometric / Face ID Lock.</div>
+          </div>
+          <div class="p-card">
+            <div class="p-row"><span class="p-title" style="margin:0;">Offline AI Minds (llama.cpp)</span><span class="badge b-cy">${state.aiMode === 'smart' ? 'Smart Mind ON' : 'Instant Brain'}</span></div>
+            <div class="p-sub">• Smart Mind — SmolLM2-360M (258 MB)<br/>• Deep Mind — Qwen2.5-0.5B (469 MB)<br/>• Genius Mind — Qwen2.5-1.5B (1.04 GB)</div>
+            <div class="p-btn-row"><button class="p-btn solid" onclick="toggleAiMode()">${state.aiMode === 'smart' ? 'Switch to Instant Brain' : 'Activate Smart Mind'}</button></div>
+          </div>
+          <div class="p-card">
+            <div class="p-title" style="margin:0 0 6px;">All 8/8 Real Phone Signals</div>
+            <div class="p-sub">✓ Photos + OCR &nbsp; ✓ Screenshots &nbsp; ✓ Voice Notes<br/>✓ 24/7 GPS &nbsp; ✓ Calendar &nbsp; ✓ SMS & WhatsApp<br/>✓ PDF/PPTX Docs &nbsp; ✓ App Activity (4s)</div>
+          </div>
+        `;
+      }
+    }
+
+    function initGalaxy() {
+      const c = document.getElementById('galaxyCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const nodes = [
+        { x: -75, y: -25, z: 30, col: '#10b981', r: 8, lbl: 'Rehearsal 90%' },
+        { x: -15, y: -45, z: -20, col: '#f59e0b', r: 6, lbl: 'Travel 60%' },
+        { x: 45, y: -10, z: 45, col: '#10b981', r: 10, lbl: 'SNH Pitch 100%' },
+        { x: 70, y: 38, z: -35, col: '#10b981', r: 8, lbl: 'Coffee 99%' },
+        { x: -35, y: 48, z: 25, col: '#f43f5e', r: 8, lbl: 'Gym Skipped' },
+        { x: 0, y: 10, z: -55, col: '#38bdf8', r: 5, lbl: 'Campus' },
+      ];
+      let dragging = false, lx = 0, ly = 0;
+      c.onpointerdown = e => { dragging = true; lx = e.clientX; ly = e.clientY; };
+      window.onpointerup = () => dragging = false;
+      window.onpointermove = e => {
+        if (!dragging) return;
+        state.rotY += (e.clientX - lx) * 0.012;
+        state.rotX += (e.clientY - ly) * 0.012;
+        lx = e.clientX; ly = e.clientY;
+      };
+      function draw() {
+        if (!document.getElementById('galaxyCanvas')) return;
+        if (!dragging) state.rotY += 0.006;
+        ctx.clearRect(0, 0, c.width, c.height);
+        // Subtle orbit rings
+        ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+        ctx.beginPath(); ctx.ellipse(150, 108, 105, 42, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(150, 108, 68, 26, 0, 0, Math.PI * 2); ctx.stroke();
+
+        const proj = nodes.map(n => {
+          const cy = Math.cos(state.rotY), sy = Math.sin(state.rotY);
+          const cx = Math.cos(state.rotX), sx = Math.sin(state.rotX);
+          const x1 = n.x * cy - n.z * sy;
+          const z1 = n.x * sy + n.z * cy;
+          const y2 = n.y * cx - z1 * sx;
+          const z2 = n.y * sx + z1 * cx;
+          const scale = 230 / (230 + z2);
+          return { sx: 150 + x1 * scale, sy: 106 + y2 * scale, z: z2, scale, ...n };
+        });
+
+        // Connect edges
+        ctx.strokeStyle = 'rgba(16,185,129,0.35)';
+        ctx.lineWidth = 1.3;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath(); ctx.moveTo(proj[i].sx, proj[i].sy); ctx.lineTo(proj[i+1].sx, proj[i+1].sy); ctx.stroke();
+        }
+        proj.sort((a, b) => b.z - a.z).forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, p.r * p.scale * 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = p.col + '33';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, p.r * p.scale, 0, Math.PI * 2);
+          ctx.fillStyle = p.col;
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 9px sans-serif';
+          ctx.fillText(p.lbl, p.sx + 9, p.sy + 3);
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    render();
+  </script>
+</body>
+</html>
