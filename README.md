@@ -189,7 +189,7 @@ cd ../../app && flutter analyze && flutter test
 cd app && flutter build apk --release --target-platform android-arm64
 
 # iOS Unsigned Release IPA (automated via .github/workflows/ios-unsigned.yml on macos-latest)
-cd app && flutter build ios --release --no-codesign
+cd app && flutter build ios --release --no-codesign jhiu
 ```
 
 ---
